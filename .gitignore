@@ -16,3 +16,5 @@ regelseite/.claude/skills/*
 !regelseite/.claude/skills/llm-wiki/
 # App-Symbole, erzeugt "tauri icon" aus public/icon.svg
 regelseite/src-tauri/icons/
+video/public/film3d-anlage.mp4
+*.pdf.neu

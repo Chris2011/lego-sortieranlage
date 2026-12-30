@@ -30,22 +30,19 @@ ELEKTRO = [
     ("jumper", 20, ("Jumperkabel, 20 cm, gemischt", "Signale zum ESP32, Schalter und Taster zum Pi"), ("Jumper wires, 20 cm, mixed", "signals to the ESP32, switch and button to the Pi"), E, 4, False),
     ("litze", "je 2 m", ("Litze rot und schwarz", "1,5 mm² für die Hauptleitung, 0,75 mm² zu den starken Servos"), ("Stranded wire, red and black", "2 m each: 1.5 mm² main wires, 0.75 mm² to the strong servos"), B + ", " + E, 10, False)]
 MATERIAL = [
-    ("platte", 1, ("Holzplatte 90 × 90 cm", "Grundbrett"), ("Wooden board 90 × 90 cm", "base board"), B + ", Zuschnitt", 18, False),
-    ("leiste", 8, ("Holzleisten, 32 mm breit", "Keile für die Servos: 4× 40 und 2× 20 mm lang, 6 mm dick; 2× 20 mm lang, 2 mm dick"), ("Wood strips, 32 mm wide", "wedges for the servos: 4× 40 and 2× 20 mm long, 6 mm thick; 2× 20 mm long, 2 mm thick"), B, 5, False),
+    ("ballast", 1, ("Ballast, <b>700 g Metall</b> im Beutel", "Gegengewicht unten im Turm. Schrauben, Muttern oder Kleingeld. Sand ist zu leicht"), ("Ballast, <b>700 g of metal</b> in a bag", "counterweight at the bottom of the tower. Screws, nuts or coins. Sand is too light"), B + ", vorhanden?", 5, False),
     ("m3", 4, ("Schraube M3 × 35", "Drehkränze an die Metallscheiben"), ("Screw M3 × 35", "turntables to the metal discs"), B, 3, False),
-    ("holzschraube", 4, ("Holzschraube mit Unterlegscheibe", "Turmfuß auf das Grundbrett"), ("Wood screw with washer", "tower foot to the base board"), B, 2, False),
     ("stoff", 1, ("Glatter Stoff, <b>Magenta</b>, 1 mm", "mindestens 85 × 50 cm. Zwei Gurte: 236 × 780 und 236 × 790 mm"), ("Smooth fabric, <b>magenta</b>, 1 mm", "at least 85 × 50 cm. Two belts: 236 × 780 and 236 × 790 mm"), "Stoffladen", 15, False),
     ("silikon", 2, ("Silikon- oder Gummistreifen", "Lippen am Greifer: 16 × 17 mm, 2 mm dick"), ("Silicone or rubber strip", "lips of the gripper: 16 × 17 mm, 2 mm thick"), B + ", Bastelladen", 4, False),
     ("kiste", 6, ("Schachtel 180 × 100 mm, 75 mm hoch", "offen, für die Sorten"), ("Box 180 × 100 mm, 75 mm high", "open, for the sorted parts"), "Karton, selbst zuschneiden", 0, False),
     ("kiste7", 1, ("Schachtel 250 × 100 mm, <b>75 mm hoch</b>", "am Bandende, nicht höher"), ("Box 250 × 100 mm, <b>75 mm high</b>", "at the end of the belt, no higher"), "Karton, selbst zuschneiden", 0, False),
-    ("gewebeband", 1, ("Gewebeband", "Walzen straff umwickeln"), ("Cloth tape", "wrap the rollers tightly"), B, 4, False),
-    ("doppelband", 1, ("Doppelseitiges Klebeband, stark", "Kamera, Platinen, Schachteln"), ("Strong double-sided tape", "camera, boards, boxes"), B, 4, False),
+    ("gewebeband", 1, ("Gewebeband", "Walzen straff umwickeln, eine Lage auf die starken Servos"), ("Cloth tape", "wrap the rollers tightly, one layer on the strong servos"), B, 4, False),
+    ("doppelband", 1, ("Doppelseitiges Klebeband, stark", "Kamera, Platinen und Schachteln auf den Tisch"), ("Strong double-sided tape", "camera, boards and boxes to the table"), B, 4, False),
     ("kleber", 1, ("Textilkleber", "Gurte und Gummilippen. Muss auf Silikon halten, sonst Silikonkleber"), ("Fabric glue", "belts and rubber lips. Must stick to silicone, otherwise use silicone glue"), B + ", Bastelladen", 5, False)]
 WERKZEUG = [
-    ("dreher", 1, ("Schraubendreher", "klein für Klemmen und M3, groß für Holzschrauben"), ("Screwdrivers", "small for terminals and M3, large for wood screws"), DA + "?", 0, False),
+    ("dreher", 1, ("Schraubendreher", "klein, für Klemmen und M3"), ("Screwdrivers", "small, for terminals and M3"), DA + "?", 0, False),
     ("zange", 1, ("Abisolierzange", "Kabelenden freilegen"), ("Wire stripper", "strip the wire ends"), DA + "?", 0, False),
-    ("saege", 1, ("Kleine Säge, Schleifpapier", "Holzkeile zuschneiden"), ("Small saw, sandpaper", "cut the wooden wedges"), DA + "?", 0, False),
-    ("bohrer", 1, ("Bohrer", "Löcher für den Turmfuß und die Dose"), ("Drill", "holes for the tower foot and the plastic box"), DA + "?", 0, False),
+    ("bohrer", 1, ("Bohrer", "Löcher für Schalter und Taster in die Dose"), ("Drill", "holes for switch and button in the plastic box"), DA + "?", 0, False),
     ("multimeter", 1, ("Multimeter", "vor dem ersten Einschalten 5 V und Plus / Minus prüfen"), ("Multimeter", "check 5 V and polarity before the first start"), DA + "?", 0, False),
     ("schere", 1, ("Schere oder Cutter", "Stoff, Gummi, Karton"), ("Scissors or cutter", "fabric, rubber, cardboard"), DA + "?", 0, False),
     ("lineal", 1, ("Lineal, Winkel, Stift", "Gurte müssen rechtwinklig sein"), ("Ruler, set square, pen", "belts must be square"), DA + "?", 0, False),

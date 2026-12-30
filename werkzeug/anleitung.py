@@ -28,7 +28,7 @@ assert summe == nur_nr, (summe - nur_nr, nur_nr - summe)
 LEGO = sum(n for (nr, _), n in gesamt.items() if nr not in ELEKTRONIK)
 
 FARBE = {0: ("Schwarz", "Black"), 1: ("Blau", "Blue"), 2: ("Grün", "Green"), 4: ("Rot", "Red"), 14: ("Gelb", "Yellow"), 15: ("Weiß", "White"),
-         25: ("Orange", "Orange"), 71: ("Hellgrau", "Light bluish gray"), 72: ("Dunkelgrau", "Dark bluish gray"), 322: ("Azur", "Medium azure"), 26: ("Magenta", "Magenta"), 19: ("Holz / Karton", "Wood / cardboard"), 80: ("Metall", "Metal")}
+         25: ("Orange", "Orange"), 71: ("Hellgrau", "Light bluish gray"), 72: ("Dunkelgrau", "Dark bluish gray"), 322: ("Azur", "Medium azure"), 26: ("Magenta", "Magenta"), 19: ("Karton", "Cardboard"), 80: ("Metall", "Metal")}
 SONDER = {
     "2780": ("Technic-Pin mit Reibung", "Technic pin with friction"), "3705": ("Achse 4L", "Axle 4L"), "3707": ("Achse 8L", "Axle 8L"), "3737": ("Achse 10L", "Axle 10L"), "44294": ("Achse 7L", "Axle 7L"),
     "3713": ("Buchse", "Bush"), "32123a": ("Halbe Buchse", "Half bush"), "59443": ("Achsverbinder", "Axle connector"), "57518": ("Kettenglied, 5 breit", "Tread link, 5 wide"),
@@ -39,9 +39,9 @@ SONDER = {
     "32525": ("Liftarm 11L", "Liftarm 11L"), "32523": ("Liftarm 3L", "Liftarm 3L"), "32140": ("Winkel-Liftarm 2×4", "L-shaped liftarm 2×4"), "32556": ("Pin 3L ohne Reibung", "Pin 3L without friction"), "32000": ("Lochstein 1×2, zwei Löcher", "Technic brick 1×2, two holes"),
     "3708": ("Achse 12L", "Axle 12L"), "4519": ("Achse 3L", "Axle 3L"), "32062": ("Achse 2L", "Axle 2L"), "94925": ("Zahnrad 16 Zähne", "Gear, 16 teeth"), "18938": ("Drehkranz 60 Zähne, Oberteil", "Turntable 60 teeth, top"),
     "18939": ("Drehkranz 60 Zähne, Unterteil", "Turntable 60 teeth, bottom"), "40490": ("Liftarm 9L", "Liftarm 9L"), "32278": ("Liftarm 15L", "Liftarm 15L"), "64781": ("Zahnstange 1×13", "Gear rack 1×13"), "11478": ("Liftarm 5L, dünn, Kreuzlöcher", "Thin liftarm 5L, axle holes"),
-    "93888": ("Stein 2×8", "Brick 2×8"), "3738": ("Lochplatte 2×8", "Technic plate 2×8"), "32001": ("Lochplatte 2×6", "Technic plate 2×6"),
+    "32063": ("Liftarm 6L, dünn", "Thin liftarm 6L"), "93888": ("Stein 2×8", "Brick 2×8"), "3738": ("Lochplatte 2×8", "Technic plate 2×8"), "32001": ("Lochplatte 2×6", "Technic plate 2×6"),
     "gurt1": ("Stoffgurt 236 × 780 mm", "Fabric belt 236 × 780 mm"), "gurt2": ("Stoffgurt 236 × 790 mm", "Fabric belt 236 × 790 mm"), "ds3225": ("Starker Servo 270° mit Scheibe", "Strong servo 270° with disc"), "m3x35": ("Schraube M3×35", "Screw M3×35"),
-    "leiste6": ("Holzleiste 6 mm, 32 × 40", "Wood strip 6 mm, 32 × 40"), "leiste6k": ("Holzleiste 6 mm, 32 × 20", "Wood strip 6 mm, 32 × 20"), "leiste2k": ("Holzleiste 2 mm, 32 × 20", "Wood strip 2 mm, 32 × 20"), "lippe": ("Gummilippe 16 × 17 mm", "Rubber lip 16 × 17 mm"),
+    "lippe": ("Gummilippe 16 × 17 mm", "Rubber lip 16 × 17 mm"),
     "kamera": ("Pi-Kamera 3", "Pi Camera 3"), "led": ("LED-Leiste 5 V", "LED bar 5 V"), "raspi": ("Raspberry Pi", "Raspberry Pi"), "netzteil": ("Netzteil 5 V / 10 A", "Power supply 5 V / 10 A"), "schalter": ("Schalterbox", "Switch box"), "kiste": ("Schachtel", "Box"), "kiste7": ("Schachtel 250 × 100 mm", "Box 250 × 100 mm"),
     "geekservo": ("Geekservo", "Geekservo"), "sensor": ("Farbsensor TCS34725", "TCS34725 colour sensor"), "esp32": ("ESP32 DevKit", "ESP32 DevKit"),
 }
@@ -136,14 +136,16 @@ def drucken(kurz, datei, titel, sp, seiten, stil=""):
     """Seiten (Inhalt, Klasse) als HTML in den Bilderordner und als PDF in den Projektordner schreiben."""
     aus = "".join(f'<section class="s {k}">{x}{"" if k else f"""<div class="fuss"><span>{titel}</span><span>{n + 1}</span></div>"""}</section>' for n, (x, k) in enumerate(seiten))
     h = f"{BILD}/{kurz}.html"; open(h, "w", encoding="utf8").write(f'<!DOCTYPE html><html lang="{sp}"><meta charset="utf-8"><title>{titel}</title><style>{CSS}{stil}</style>{aus}</html>')
-    pdf = f"{WURZEL}/{datei}"
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files", f"--user-data-dir={BILD}/profil-{kurz}", f"--print-to-pdf={pdf}", "file:///" + h.replace("\\", "/")], check=True, capture_output=True, timeout=100)
-    d = fitz.open(pdf); n = 0
+    pdf = f"{WURZEL}/{datei}"; roh = f"{BILD}/{kurz}.pdf"
+    if os.path.exists(roh): os.remove(roh)                                   # Chrome meldet keinen Fehler, wenn es nicht schreiben kann
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files", f"--user-data-dir={BILD}/profil-{kurz}", f"--print-to-pdf={roh}", "file:///" + h.replace("\\", "/")], check=True, capture_output=True, timeout=100)
+    d = fitz.open(roh); n = 0
     for seite in d:
         for v in [v for v in seite.get_links() if "abhaken.invalid" in v.get("uri", "")]:
             w = fitz.Widget(); n += 1; w.field_name = f"habe-{n}"; w.field_type = fitz.PDF_WIDGET_TYPE_CHECKBOX; w.rect = v["from"]; w.field_value = False; w.text_fontsize = 0
             seite.delete_link(v); seite.add_widget(w)
-    if n: d.save(pdf + ".neu", garbage=3, deflate=True); d.close(); os.replace(pdf + ".neu", pdf)
+    assert n, "keine Kästchen in " + datei
+    d.save(pdf + ".neu", garbage=3, deflate=True); d.close(); os.replace(pdf + ".neu", pdf)
     print(datei, n, "Kästchen,", len(seiten), "Seiten,", os.path.getsize(pdf) // 1024, "KB")
 
 if __name__ == "__main__":
