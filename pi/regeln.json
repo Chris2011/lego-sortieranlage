@@ -1,0 +1,19 @@
+{
+  "modus": "auto",
+  "band_mm_s": 50,
+  "vorschub_mm": 110,
+  "groesse": [
+    {"name": "Runde Teile", "kiste": 1, "form": "rund"},
+    {"name": "Kleinteile bis 2 Noppen", "kiste": 2, "form": "rechteck", "laenge": [1, 2]},
+    {"name": "Schmal, 1 Noppe breit", "kiste": 3, "form": "rechteck", "breite": [1, 1], "laenge": [3, 16]},
+    {"name": "Mittel, 2 Noppen breit", "kiste": 4, "form": "rechteck", "breite": [2, 2], "laenge": [3, 16]},
+    {"name": "Große Platten", "kiste": 5, "form": "rechteck", "breite": [3, 6], "laenge": [3, 16]}
+  ],
+  "farbe": [
+    {"name": "Rot", "kiste": 1, "farbe": ["rot"]},
+    {"name": "Gelb und Orange", "kiste": 2, "farbe": ["gelb", "orange"]},
+    {"name": "Grün", "kiste": 3, "farbe": ["gruen"]},
+    {"name": "Blau", "kiste": 4, "farbe": ["blau"]},
+    {"name": "Weiß und Grau", "kiste": 5, "farbe": ["weiss", "grau"]}
+  ]
+}
