@@ -72,7 +72,7 @@ def schaltplan(l):
     R, S, B, O = "#c4161c", "#1d2226", "#0a56b8", "#e06c00"
     w = [("Schulter", "Ellbogen", "Heben", "Handgelenk", "Greifer", "Zuführband", "Sortierband"), ("Shoulder", "Elbow", "Lift", "Wrist", "Grip", "Feeder belt", "Sorting belt")][l]
     art = [("DS3225, 270°", "Geekservo grau", "Geekservo 360°"), ("DS3225, 270°", "Geekservo grey", "Geekservo 360°")][l]; gpio = (18, 19, 25, 26, 27, 32, 33); o = []
-    u = [("Netzteil", "Pi-Netzteil", "USB-Kabel", "Kamera 3", "Schalter Farbe", "Starttaster", "LED-Leiste", "Elko 2200 µF", "Sicherung 10 A", "Verteiler"), ("Supply", "Pi supply", "USB cable", "Camera 3", "Colour switch", "Start button", "LED bar", "Cap. 2200 µF", "Fuse 10 A", "rail")][l]
+    u = [("Netzteil", "Netzteil", "USB-Kabel", "Kamera", "Schalter Farbe", "Starttaster", "LED-Leiste", "Elko 2200 µF", "Sicherung 10 A", "Verteiler"), ("Supply", "Supply", "USB cable", "Camera", "Colour switch", "Start button", "LED bar", "Cap. 2200 µF", "Fuse 10 A", "rail")][l]
     # Schienen senkrecht: 5 V x=620, GND x=590; oben läuft das Netzteil hinein
     o += [d("M170 45 H620 V640", R), d("M170 75 H590 V665", S), k(20, 25, 150, 70, u[0], "5 V / 10 A"), '<rect x="230" y="36" width="70" height="18" rx="4" fill="#fff" stroke="#1d2226" stroke-width="2"/>', pin(265, 28, u[8], "middle")]
     o += [d("M400 45 V56", R), d("M400 64 V75", S), '<path d="M384 56 H416 M384 64 H416" stroke="#1d2226" stroke-width="4"/>', pk(400, 45, R), pk(400, 75, S), pin(400, 98, u[7], "middle")]
@@ -81,10 +81,10 @@ def schaltplan(l):
         o += [d(f"M430 {ye} H{xs} V{y + 34} H690", O), d(f"M620 {y + 12} H690", R), pk(620, y + 12, R), d(f"M590 {y + 56} H690", S), pk(590, y + 56, S)]
         o += [k(690, y, 190, 68, w[i], art[0 if i < 2 else 1 if i < 5 else 2], "#dfe6ea" if i < 2 else "#e4e7e8" if i < 5 else "#fde3cb"), pin(424, ye + 5, f"GPIO {gpio[i]}", "end")]
     o += [d("M390 505 V545 H590", S), pk(590, 545, S), d("M150 370 H280", B), pin(215, 362, "USB", "middle"), k(280, 205, 150, 300, "", ""), '<text x="292" y="240" font-weight="650" font-size="17">ESP32</text>', pin(384, 497, "GND", "end")]
-    o += [k(20, 300, 130, 140, "Raspberry Pi", "4 / 5", "#dcefe0"), d("M85 210 V300", B), k(20, 145, 130, 65, u[3], "CSI", "#dcefe0"), d("M85 440 V480", R), k(20, 480, 130, 60, u[1], "USB-C")]
-    o += [d("M150 415 H200 V585", O), d("M150 395 H230 V565 H400 V585", O), k(170, 585, 150, 62, u[4], "GPIO 17 – GND"), k(335, 585, 150, 62, u[5], "GPIO 27 – GND")]
+    o += [k(20, 300, 130, 140, ("Rechner", "Computer")[l], "Pi / PC", "#dcefe0"), d("M85 210 V300", B), k(20, 145, 130, 65, u[3], "CSI / USB", "#dcefe0"), d("M85 440 V480", R), k(20, 480, 130, 60, u[1], ("für den Rechner", "for the computer")[l])]
+    o += [d("M298 505 V545 H225 V585", O), d("M340 505 V585", O), pin(298, 497, "22", "middle"), pin(340, 497, "23", "middle"), k(150, 585, 150, 62, u[4], "GPIO 22 – GND"), k(312, 585, 150, 62, u[5], "GPIO 23 – GND")]
     o += [d("M620 640 H690", R), d("M590 665 H690", S), k(690, 634, 190, 40, u[6], ""), pin(626, 30, f"+5 V"), pin(500, 94, "GND")]
-    return f'<svg viewBox="0 0 900 690" style="width:86%;display:block;margin:auto" role="img" aria-label="Raspberry Pi, ESP32, 7 Servos">{"".join(o)}</svg>'
+    return f'<svg viewBox="0 0 900 690" style="width:86%;display:block;margin:auto" role="img" aria-label="Computer, ESP32, 7 Servos">{"".join(o)}</svg>'
 
 CSS = """
 @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.45 "Segoe UI",Arial,sans-serif;color:#1d2226;-webkit-print-color-adjust:exact}

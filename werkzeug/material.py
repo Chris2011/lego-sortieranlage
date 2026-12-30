@@ -9,13 +9,13 @@ MOTOREN = [
     ("geek_grau", 3, ("Geekservo klein, <b>270°</b>, grau", "Heben, Handgelenk, Greifer. 40 × 16 × 34 mm, nicht der 2-kg-Servo. 4 kaufen, 1 Ersatz"), ("Small Geekservo, <b>270°</b>, grey", "lift, wrist, grip. 40 × 16 × 34 mm, not the 2 kg servo. Buy 4, 1 spare"), L(BABA + "Grey-Geekservo-9g-Servo-270-Degree_1601948001590.html", "Alibaba"), 11.96, True),
     ("geek_dauer", 2, ("Geekservo klein, <b>Dauerlauf 360°</b>", "zwei Bänder. Orange oder grün. Satz mit 4 Stück, 2 Ersatz"), ("Small Geekservo, <b>continuous 360°</b>", "two belts. Orange or green. Set of 4, 2 spare"), L(BABA + "Geekservo-360-Degree-Continuous-Rotation-Programmable_62432642664.html", "Alibaba"), 13.29, True)]
 ELEKTRO = [
-    ("pi", 1, ("Raspberry Pi 4", "rechnet und erkennt die Teile"), ("Raspberry Pi 4", "recognises the parts"), DA, 0, True),
-    ("pinetz", 1, ("Netzteil für den Pi, USB-C", "5 V / 3 A, eigenes Netzteil nur für den Pi"), ("USB-C supply for the Pi", "5 V / 3 A, only for the Pi"), DA, 0, True),
-    ("sd", 1, ("microSD-Karte, ab 16 GB", "für Raspberry Pi OS. Falls keine da ist"), ("microSD card, 16 GB or more", "for Raspberry Pi OS, if you have none"), E, 10, False),
+    ("pi", 1, ("Raspberry Pi 4 <b>oder</b> PC mit Linux", "auch Pi 3, alter Laptop oder Mini-PC"), ("Raspberry Pi 4 <b>or</b> PC with Linux", "also Pi 3, old laptop or mini PC"), DA, 0, True),
+    ("pinetz", 1, ("Netzteil für den Pi, USB-C", "nur mit Pi 4. 5 V / 3 A, eigenes Netzteil"), ("USB-C supply for the Pi", "Pi 4 only. 5 V / 3 A, separate supply"), DA, 0, True),
+    ("sd", 1, ("microSD-Karte, ab 16 GB", "nur mit Pi, für Raspberry Pi OS"), ("microSD card, 16 GB or more", "Pi only, for Raspberry Pi OS"), E, 10, False),
     ("esp32", 1, ("ESP32 DevKit (WROOM)", "steuert die sieben Servos"), ("ESP32 DevKit (WROOM)", "drives the seven servos"), DA, 0, True),
-    ("kamera", 1, ("Raspberry Pi Camera Module 3", "normal, nicht „Wide“"), ("Raspberry Pi Camera Module 3", "standard, not “Wide”"), L("https://shop.technik-lpe.de/kameras-displays/2215-raspberry-pi-camera-module-3-12mp-5056561803241.html", "Technik-LPE"), 28.90, True),
-    ("kamkabel", 1, ("Kamerakabel 50 cm, <b>15-polig auf 15-polig</b>", "für den Pi 4. Ein Pi 5 braucht „Standard – Mini“"), ("Camera cable 50 cm, <b>15 to 15 pins</b>", "for the Pi 4. A Pi 5 needs “Standard – Mini”"), L(BERRY + "flexkabel-fuer-raspberry-pi-kameramodul-display", "BerryBase") + ", Länge 0,50 m", 3, False),
-    ("usbkabel", 1, ("USB-Datenkabel", "vom Pi zum ESP32. Stecker passend zum ESP32"), ("USB data cable", "from the Pi to the ESP32. Plug to match the ESP32"), "vorhanden?", 5, False),
+    ("kamera", 1, ("Raspberry Pi Camera Module 3", "nicht „Wide“. Am PC: USB-Kamera 1080p, Schärfe fest einstellbar"), ("Raspberry Pi Camera Module 3", "not “Wide”. With a PC: USB camera 1080p, lockable focus"), L("https://shop.technik-lpe.de/kameras-displays/2215-raspberry-pi-camera-module-3-12mp-5056561803241.html", "Technik-LPE"), 28.90, True),
+    ("kamkabel", 1, ("Kamerakabel 50 cm, <b>15-polig auf 15-polig</b>", "nur mit Pi-Kamera, für Pi 3 und 4. Ein Pi 5 braucht „Standard – Mini“"), ("Camera cable 50 cm, <b>15 to 15 pins</b>", "Pi camera only, for Pi 3 and 4. A Pi 5 needs “Standard – Mini”"), L(BERRY + "flexkabel-fuer-raspberry-pi-kameramodul-display", "BerryBase") + ", Länge 0,50 m", 3, False),
+    ("usbkabel", 1, ("USB-Datenkabel", "vom Rechner zum ESP32. Stecker passend zum ESP32"), ("USB data cable", "from the computer to the ESP32. Plug to match the ESP32"), "vorhanden?", 5, False),
     ("netzteil", 1, ("Tischnetzteil 5 V / 10 A, geschlossen", "Stecker 5,5 × <b>2,5</b> mm. Kein offenes Einbaunetzteil"), ("Enclosed desktop supply 5 V / 10 A", "plug 5.5 × <b>2.5</b> mm. Not an open-frame supply"), L("https://www.mediamarkt.de/de/product/_leicke-ull-netzteil-50w-5v-10a-b%C3%BCro-96232737.html", "Leicke über MediaMarkt"), 29.99, True),
     ("leiste_strom", 1, ("Steckdosenleiste mit Schalter", "schaltet im Notfall alles sofort aus"), ("Power strip with switch", "cuts all power at once in an emergency"), "Baumarkt", 8, False),
     ("buchse", 1, ("Buchse 5,5 × 2,5 mm, Schraubklemmen", "<b>für 10 A zugelassen</b>, viele können nur 5 A"), ("Socket 5.5 × 2.5 mm, screw terminals", "<b>rated for 10 A</b>, many only take 5 A"), E, 4, False),
@@ -27,7 +27,7 @@ ELEKTRO = [
     ("taster", 1, ("Taster", "Start / Pause"), ("Push button", "start / pause"), E, 2, False),
     ("dose", 1, ("Kleine Kunststoffdose", "Gehäuse für Schalter und Taster"), ("Small plastic box", "housing for switch and button"), E, 3, False),
     ("verlaengerung", 6, ("Servo-Verlängerung 30 bis 60 cm", "3-polig"), ("Servo extension lead 30 to 60 cm", "3 pins"), "Modellbau", 9, False),
-    ("jumper", 20, ("Jumperkabel, 20 cm, gemischt", "Signale zum ESP32, Schalter und Taster zum Pi"), ("Jumper wires, 20 cm, mixed", "signals to the ESP32, switch and button to the Pi"), E, 4, False),
+    ("jumper", 20, ("Jumperkabel, 20 cm, gemischt", "Signale und Schalter zum ESP32"), ("Jumper wires, 20 cm, mixed", "signals and switches to the ESP32"), E, 4, False),
     ("litze", "je 2 m", ("Litze rot und schwarz", "1,5 mm² für die Hauptleitung, 0,75 mm² zu den starken Servos"), ("Stranded wire, red and black", "2 m each: 1.5 mm² main wires, 0.75 mm² to the strong servos"), B + ", " + E, 10, False)]
 MATERIAL = [
     ("ballast", 1, ("Ballast, <b>700 g Metall</b> im Beutel", "Gegengewicht unten im Turm. Schrauben, Muttern oder Kleingeld. Sand ist zu leicht"), ("Ballast, <b>700 g of metal</b> in a bag", "counterweight at the bottom of the tower. Screws, nuts or coins. Sand is too light"), B + ", vorhanden?", 5, False),

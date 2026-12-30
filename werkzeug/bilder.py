@@ -66,23 +66,19 @@ def bild(k, w, l=0):
 
 def anschluss(l):
     """Pi und ESP32 mit markierten Anschlüssen, darunter der Weg des Stroms."""
-    u = [("Raspberry Pi 4, von oben", "Kamerakabel, Kontakte weg von der USB-Seite", "Strom für den Pi", "Netzwerk (frei)", "USB zum ESP32", "Schalter", "Taster", "Speicherkarte: unten", "ESP32, Aufdruck auf der Platine zählt", "USB zum Pi", "Der Weg des Stroms", ("Netzteil", "Buchse", "Sicherung", "Verteiler", "Servo"), "Schulter Ellbogen Heben Handgelenk Greifer Zuführband Sortierband".split(), "GND vom Verteiler", ("braun = GND", "rot = +5 V", "orange = Signal vom ESP32")),
-         ("Raspberry Pi 4, from above", "camera cable, contacts away from the USB side", "power for the Pi", "network (unused)", "USB to the ESP32", "switch", "button", "memory card: below", "ESP32, go by the print on the board", "USB to the Pi", "The path of the power", ("Supply", "Socket", "Fuse", "Terminals", "Servo"), ["shoulder", "elbow", "lift", "wrist", "grip", "feeder belt", "sorting belt"], "GND from the terminals", ("brown = GND", "red = +5 V", "orange = signal from the ESP32"))][l]
+    u = [("Raspberry Pi 4, von oben (am PC: Kamera und ESP32 an USB)", "Kamerakabel, Kontakte weg von der USB-Seite", "Strom für den Pi", "Netzwerk (frei)", "USB zum ESP32", "Schalter", "Taster", "Speicherkarte: unten", "ESP32, Aufdruck auf der Platine zählt", "USB zum Rechner", "Der Weg des Stroms", ("Netzteil", "Buchse", "Sicherung", "Verteiler", "Servo"), "Schulter Ellbogen Heben Handgelenk Greifer Zuführband Sortierband".split(), "GND vom Verteiler", ("braun = GND", "rot = +5 V", "orange = Signal vom ESP32")),
+         ("Raspberry Pi 4, from above (with a PC: camera and ESP32 on USB)", "camera cable, contacts away from the USB side", "power for the Pi", "network (unused)", "USB to the ESP32", "switch", "button", "memory card: below", "ESP32, go by the print on the board", "USB to the computer", "The path of the power", ("Supply", "Socket", "Fuse", "Terminals", "Servo"), ["shoulder", "elbow", "lift", "wrist", "grip", "feeder belt", "sorting belt"], "GND from the terminals", ("brown = GND", "red = +5 V", "orange = signal from the ESP32"))][l]
     o = [t(20, 24, u[0], 16, a="start"), r(60, 95, 420, 270, "#2e7d46", 12), r(95, 103, 262, 34, "#222")]
-    farbe = {9: K, 11: SIG, 13: BLAU, 14: K}
     for n in range(1, 41):
         x = 105 + 12.7 * ((n - 1) // 2); y = 128 if n % 2 else 112
-        o.append(c(x, y, 5.6 if n in farbe else 3, "#fff" if n in farbe else "#e2c15a", farbe.get(n, "#e2c15a"), 3 if n in farbe else .5))
-    px = lambda n: 105 + 12.7 * ((n - 1) // 2)
-    o += [p(f"M{px(11)} 134 V170 M{px(9)} 134 V170", SIG, 3), r(110, 170, 66, 38, "#fff", 5, SIG, 2), t(143, 186, u[5], 13), t(143, 202, "Pin 11 + 9", 11)]
-    o += [p(f"M{px(13)} 134 V155 H215 V170 M{px(14)} 106 V82 H262 V170", BLAU, 3), r(196, 170, 84, 38, "#fff", 5, BLAU, 2), t(238, 186, u[6], 13), t(238, 202, "Pin 13 + 14", 11)]
+        o.append(c(x, y, 3, "#e2c15a", "#e2c15a", .5))
     o += [t(100, 90, "1", 11), t(357, 90, "40", 11), t(82, 116, "2", 10, "#fff"), t(82, 132, "1", 10, "#fff")]
     o += [r(425, 105, 75, 62, "#d5d8da"), t(508, 140, u[3], 12, a="start"), r(425, 185, 75, 62, "#3568b0"), r(425, 265, 75, 62, "#d5d8da"), t(508, 220, u[4], 14, BLAU, "start", 700)]
     o += [r(80, 345, 42, 28, "#c9cdd0"), p("M101 373 V400", ROT, 5), t(101, 418, "USB-C: " + u[2], 13, ROT), r(150, 347, 30, 24, "#c9cdd0"), r(205, 347, 30, 24, "#c9cdd0"), r(262, 262, 16, 100, "#f4f4f4"), p("M270 362 V432", "#4a90d9", 14), t(290, 440, u[1], 13, "#2468a8", "start"), r(320, 230, 70, 66, "#c9cdd0"), t(66, 330, u[7], 11, "#fff", "start")]
-    y0 = 480; o += [t(20, y0, u[8], 16, a="start"), r(200, y0 + 20, 300, 220, "#222", 8), r(330, y0 + 70, 110, 120, "#c9cdd0"), t(385, y0 + 135, "ESP32", 16), r(485, y0 + 110, 34, 40, "#d5d8da"), t(528, y0 + 135, u[9], 14, BLAU, "start", 700)]
-    for i, (g, n) in enumerate(zip(("18", "19", "25", "26", "27", "32", "33"), u[12])):
-        y = y0 + 38 + 25 * i; o += [c(216, y, 6, "#fff", SIG, 3), t(230, y + 5, f"GPIO {g}", 12, "#fff", "start"), p(f"M210 {y} H180", SIG, 2.5), t(172, y + 5, n, 13, a="end")]
-    y = y0 + 38 + 25 * 7; o += [c(216, y, 6, "#fff", "#999", 3), t(230, y + 5, "GND", 12, "#fff", "start"), p(f"M208 {y} H180", K, 2.5), t(172, y + 5, u[13], 13, a="end")]
+    y0 = 480; o += [t(20, y0, u[8], 16, a="start"), r(200, y0 + 20, 300, 236, "#222", 8), r(330, y0 + 70, 110, 120, "#c9cdd0"), t(385, y0 + 135, "ESP32", 16), r(485, y0 + 110, 34, 40, "#d5d8da"), t(528, y0 + 135, u[9], 14, BLAU, "start", 700)]
+    for i, (g, n) in enumerate(zip(("18", "19", "25", "26", "27", "32", "33", "22", "23"), (*u[12], u[5], u[6]))):
+        y = y0 + 38 + 22 * i; o += [c(216, y, 6, "#fff", SIG, 3), t(230, y + 5, f"GPIO {g}", 12, "#fff", "start"), p(f"M210 {y} H180", SIG, 2.5), t(172, y + 5, n, 13, a="end")]
+    y = y0 + 38 + 22 * 9; o += [c(216, y, 6, "#fff", "#999", 3), t(230, y + 5, "GND", 12, "#fff", "start"), p(f"M208 {y} H180", K, 2.5), t(172, y + 5, u[13], 13, a="end")]
     y1 = 760; o.append(t(20, y1, u[10], 16, a="start"))
     for i, (b, n) in enumerate(zip(("netzteil", "buchse", "sicherung", "verteiler", "geek_grau"), u[11])):
         x = 10 + 140 * i; o += [f'<g transform="translate({x} {y1 + 14})">{BILDER[b]}</g>', t(x + 60, y1 + 122, n, 14)] + ([p(f"M{x + 121} {y1 + 60} h14 m-5 -5 l5 5 l-5 5", ROT, 3)] if i < 4 else [])

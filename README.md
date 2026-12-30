@@ -20,7 +20,7 @@ Ganzes Video: [Deutsch](out/lego-sortieranlage-de.mp4) · Full video: [English](
 
 ## Bauen / build
 
-Gesamtkosten etwa 620 bis 750 €, teils geschätzt (Stand 30.12.2026), ohne Raspberry Pi 4 und ESP32. / Total cost about €620 to €750, partly estimated, without Raspberry Pi 4 and ESP32.
+Gesamtkosten etwa 620 bis 750 €, teils geschätzt (Stand 30.12.2026), ohne Rechner und ESP32. Als Rechner reicht ein Raspberry Pi 3 oder 4 oder ein PC mit Linux und USB-Kamera. / Total cost about €620 to €750, partly estimated, without computer and ESP32. A Raspberry Pi 3 or 4, or a Linux PC with a USB camera, will do.
 
 | Teile zum Abhaken / parts to tick off | Anschlüsse / connections |
 |---|---|
@@ -36,8 +36,8 @@ Gesamtkosten etwa 620 bis 750 €, teils geschätzt (Stand 30.12.2026), ohne Ras
 | Kaufliste / shopping list (DE) | [Kaufliste-DE.pdf](Kaufliste-DE.pdf), für BrickLink / for BrickLink: [bricklink-farbe-egal.xml](bricklink-farbe-egal.xml), [bricklink-wie-im-bild.xml](bricklink-wie-im-bild.xml); ohne BlueBrixx / without BlueBrixx: [bricklink-alles-lego.xml](bricklink-alles-lego.xml) |
 | Video | [out/lego-sortieranlage-de.mp4](out/lego-sortieranlage-de.mp4), [out/lego-sortieranlage-en.mp4](out/lego-sortieranlage-en.mp4) |
 | BrickLink Studio | [lego-sortieranlage.mpd](lego-sortieranlage.mpd) |
-| Regelseite im Browser / rules page | auf dem Pi / on the Pi: `python3 pi/server.py`, dann / then `http://<Name des Pi>:8080`. Ohne Anmeldung, nur im Heimnetz. / No login, home network only. |
-| Raspberry Pi: Erkennung, Regeln, Ablauf / recognition, rules, sequence | `pi/` (Regeln / rules: `pi/regeln.json`) |
+| Regelseite im Browser / rules page | auf dem Rechner / on the computer: `python3 pi/server.py`, dann / then `http://<Name des Rechners>:8080`. Ohne Anmeldung, nur im Heimnetz. / No login, home network only. |
+| Raspberry Pi oder PC: Erkennung, Regeln, Ablauf / recognition, rules, sequence | `pi/` (Regeln / rules: `pi/regeln.json`) |
 | ESP32-Sketch (Arduino-Core 3.x) | `firmware/lego_sortieranlage/` |
 
 ## Neu erzeugen, in dieser Reihenfolge / rebuild, in this order
