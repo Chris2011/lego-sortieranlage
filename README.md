@@ -1,8 +1,8 @@
 # LEGO-Sortieranlage / LEGO sorting plant
 
-Eine Sortiermaschine aus 1087 LEGO-Teilen. Du kippst einen Haufen Steine hinein, zwei Bänder ziehen ihn auseinander, eine Kamera erkennt jedes Teil und ein Schwenkarm legt es in die passende Schachtel.
+Eine Sortiermaschine aus 1142 LEGO-Teilen. Du kippst einen Haufen Steine hinein, zwei Bänder ziehen ihn auseinander, eine Kamera erkennt jedes Teil und ein Schwenkarm legt es in die passende Schachtel.
 
-A sorting machine made of 1087 LEGO parts. Tip in a pile of bricks: two belts spread them out, a camera recognises each part and a swivel arm puts it into the right box.
+A sorting machine made of 1142 LEGO parts. Tip in a pile of bricks: two belts spread them out, a camera recognises each part and a swivel arm puts it into the right box.
 
 ![Die ganze Anlage / the whole plant](bilder/anlage.jpg)
 
@@ -20,13 +20,13 @@ Ganzes Video: [Deutsch](out/lego-sortieranlage-de.mp4) · Full video: [English](
 
 ## Bauen / build
 
-Gesamtkosten etwa 620 bis 740 €, teils geschätzt (Stand 30.12.2026), ohne Raspberry Pi 4 und ESP32. / Total cost about €620 to €740, partly estimated, without Raspberry Pi 4 and ESP32.
+Gesamtkosten etwa 620 bis 750 €, teils geschätzt (Stand 30.12.2026), ohne Raspberry Pi 4 und ESP32. / Total cost about €620 to €750, partly estimated, without Raspberry Pi 4 and ESP32.
 
 | Teile zum Abhaken / parts to tick off | Anschlüsse / connections |
 |---|---|
 | ![Teileliste](bilder/teile.png) | ![Anschlüsse an Raspberry Pi und ESP32](bilder/anschluesse.png) |
 
-> **Achtung:** Der Arm ist kräftig und kann Finger quetschen. Netzteil nur über eine Steckdosenleiste mit Schalter betreiben. Kinder nur mit Erwachsenen. / **Warning:** the arm is strong and can pinch fingers. Use a switched power strip. Children only with adults.
+> **Achtung:** Der Arm ist kräftig und kann Finger quetschen. Der Turm braucht 700 g Ballast und muss im Bandrahmen eingehängt sein, sonst kippt er. Netzteil nur über eine Steckdosenleiste mit Schalter betreiben. Kinder nur mit Erwachsenen. / **Warning:** the arm is strong and can pinch fingers. The tower needs 700 g of ballast and must be hooked into the belt frame, or it may tip. Use a switched power strip. Children only with adults.
 
 ## Dateien / files
 
