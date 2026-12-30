@@ -42,6 +42,7 @@ class Attrappe(sortieren.Leitung):
     """Spielt ESP32 und Mechanik nach: Greifen gelingt nur, wenn die Backen neben dem Teil auf das Band kommen und es wirklich umfassen."""
     def __init__(self, welt, uhr): self.welt, self.uhr = welt, uhr; self.zeilen = []; self.hand = None; self.alt = None; self.kisten = []; self.daneben = self.angestossen = 0; self.b = (0, uhr.t)
     def sende(self, text):
+        if text[0] == "T": return "ok 1 0"
         if text[0] == "B":
             tempo = int(text.split()[2]); mm = self.b[0] / 100 * 50 * (self.uhr.t - self.b[1])
             for t in self.welt.teile: t.x += mm
@@ -97,8 +98,28 @@ def lauf(ton, H, modus, farbe, saat, zahl=30):
     print(f"Lauf {modus}{' Farbe' if farbe else ''}: {zahl} Teile, {richtig} richtig, {falsch} falsch, {len(welt.ende)} Rücklauf, {griffe - len(esp.kisten)} Fehlgriffe, {uhr.t:.0f} s Wartezeit, {len(esp.zeilen) * arm.TAKT / max(1, griffe):.1f} s je Griff")
     return zahl, richtig, falsch, len(welt.ende), esp.zeilen, griffe - len(esp.kisten)
 
+def pruefe_usb():
+    """USB-Kamera: alte Bilder aus dem Puffer dürfen nie ausgewertet werden, Automatik muss aus sein."""
+    class Falsch:
+        def __init__(self, *_): self.n = 0; self.w = {}
+        def isOpened(self): return True
+        def set(self, was, wert): self.w[was] = wert; return True
+        def get(self, was): return 7
+        def grab(self): self.n += 1; return True
+        def read(self): self.n += 1; return True, np.full((1080, 1920, 3), min(self.n, 255), "uint8")
+    echt, sortieren.cv2.VideoCapture = cv2.VideoCapture, Falsch; uhr, sortieren.time = sortieren.time, Uhr(); lese = Falsch.read
+    def read(self): sortieren.time.sleep(.03); return lese(self)
+    Falsch.read = read
+    try:
+        k = sortieren.UsbKamera(); vor = k.c.n; b = k.foto(); assert b[0, 0, 0] == vor + 4 and k.c.w[cv2.CAP_PROP_AUTOFOCUS] == 0 and k.c.w[cv2.CAP_PROP_FOCUS] == 7
+    finally: sortieren.cv2.VideoCapture = echt; sortieren.time = uhr
+def pruefe_taster():
+    l = Attrappe(Welt(1), Uhr()); assert l.taster() == (True, 0)
+
 if __name__ == "__main__":
+    pruefe_taster()
     ton, H = einrichten()
+    pruefe_usb()
     # Übereinander liegende Teile dürfen nicht als ein Teil gegriffen werden
     w = Welt(3); w.teile = [teil_auf(0, 0, 10, 10, "rot"), teil_auf(6, 5, 70, 8, "gelb")]; t, m = sehen.finden(sehen.entzerren(w.foto(), H), ton); assert all(sehen.griff(x, m) is None for x in t), "Überlappung gegriffen"
     # Alle Greifstellen, Breiten und Schachteln bleiben in den Grenzen, die das ESP32-Programm annimmt

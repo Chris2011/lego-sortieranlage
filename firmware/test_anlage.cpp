@@ -26,6 +26,12 @@ int main(int n, char **v) {
   assert(uhr - t0 >= 270);                                                               // 90° in 1 ms verlangt: Tempo wird begrenzt
   for (int i = 0; i < 40; i++) sag("W 45 -90 10 0 20 500"); assert(sag("W 45 -90 10 0 20 500").starts_with("fehler voll"));
   assert(sag("S").starts_with("ok") && sag("?").starts_with("ok 0"));
+  assert(sag("T") == "ok 0 0\n"); stift_[22] = 0; assert(sag("T") == "ok 1 0\n"); stift_[22] = 1;   // Schalter
+  for (int i = 0; i < 100; i++) loop();
+  for (int w : {0, 1, 0, 1, 0}) { stift_[23] = w; loop(); loop(); }                      // Taster prellt: zählt einmal
+  for (int i = 0; i < 100; i++) loop();
+  stift_[23] = 1; for (int i = 0; i < 100; i++) loop();
+  assert(sag("T") == "ok 0 1\n"); stift_[23] = 0; for (int i = 0; i < 50; i++) loop(); assert(sag("T") == "ok 0 2\n"); stift_[23] = 1;
   if (n > 1) {                                                                           // echte Fahrten: jeder Wegpunkt erlaubt, keine Sprünge
     std::ifstream f(v[1]); std::string z; int zahl = 0, sprung = 0; std::map<int, int> alt; bool erst = true; uint32_t start = uhr, soll = 0;
     auto pruefe = [&]() { for (auto &g : GELENK) { if (!erst && abs(puls_[g.pin] - alt[g.pin]) > sprung) sprung = abs(puls_[g.pin] - alt[g.pin]); alt[g.pin] = puls_[g.pin]; } };

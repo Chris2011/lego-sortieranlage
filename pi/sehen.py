@@ -26,9 +26,11 @@ def gurtton(leer):
     return int(np.argmax(np.bincount(kraeftig[:, 0], minlength=180)))
 def maske(bild, ton):
     """255 = Teil, 0 = Gurt. Entscheidend ist der Farbton, deshalb stören Schatten kaum."""
-    hsv = cv2.cvtColor(cv2.GaussianBlur(bild, (3, 3), 0), cv2.COLOR_BGR2HSV).astype(int)
-    ab = np.abs(hsv[..., 0] - ton); gurt = (np.minimum(ab, 180 - ab) < 9) & (hsv[..., 1] > 85) & (hsv[..., 2] > 28)
-    m = np.where(gurt, 0, 255).astype("uint8"); kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    hsv = cv2.cvtColor(cv2.GaussianBlur(bild, (3, 3), 0), cv2.COLOR_BGR2HSV); gurt = np.zeros(bild.shape[:2], "uint8")
+    for v in (-180, 0, 180):                    # Farbton ist ein Kreis: 0 liegt neben 179
+        a, b = max(0, ton - 8 + v), min(179, ton + 8 + v)
+        if a <= b: gurt |= cv2.inRange(hsv, (a, 86, 29), (b, 255, 255))
+    m = cv2.bitwise_not(gurt); kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     return cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_OPEN, kern), cv2.MORPH_CLOSE, kern)
 
 def kalibrieren(bild, ton):
@@ -53,7 +55,7 @@ def farbname(bgr):
         if h <= grenze: return name
 def finden(eben, ton):
     """Alle Teile im entzerrten Bild und die Maske."""
-    m = maske(eben, ton); lab = cv2.cvtColor(eben, cv2.COLOR_BGR2LAB).astype("f4"); aus = []
+    m = maske(eben, ton); aus = []
     for c in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
         fl = cv2.contourArea(c) / PX ** 2
         if fl < 15: continue
@@ -63,28 +65,32 @@ def finden(eben, ton):
         form = "rund" if b / h < 1.45 and fuell < .86 and rund > .84 else "rechteck" if fuell > .88 else "sonst"
         q = c.reshape(-1, 2); rand = (q <= 1).any() or (q[:, 0] >= m.shape[1] - 2).any() or (q[:, 1] >= m.shape[0] - 2).any()
         if rand and h < 4 * PX: continue            # Streifen neben dem Gurt
-        innen = np.zeros_like(m); cv2.drawContours(innen, [c], -1, 255, -1); innen = cv2.erode(innen, np.ones((5, 5), "uint8")) & m
-        farben = lab[innen > 0]
-        if len(farben) < 20: continue
+        x0, y0 = np.maximum(q.min(0) - 3, 0); x1, y1 = q.max(0) + 4; hier = np.s_[y0:y1, x0:x1]       # nur der Ausschnitt um das Teil, das spart die meiste Zeit
+        innen = np.zeros_like(m[hier]); cv2.drawContours(innen, [c], -1, 255, -1, offset=(-int(x0), -int(y0))); innen = cv2.erode(innen, np.ones((5, 5), "uint8")) & m[hier]
+        bgr = eben[hier][innen > 0]
+        if len(bgr) < 20: continue
+        bgr = bgr[:: max(1, len(bgr) // 2000)]
         # Zwei deutlich verschiedene Farbtöne in einer Fläche: Teile liegen übereinander oder berühren sich
-        stich = farben[:: max(1, len(farben) // 2000)].copy(); stich[:, 0] *= .35
+        stich = cv2.cvtColor(bgr[None], cv2.COLOR_BGR2LAB)[0].astype("f4"); stich[:, 0] *= .35
         _, zu, mitten = cv2.kmeans(stich, 2, None, (3, 12, .5), 2, cv2.KMEANS_PP_CENTERS)
         gemischt = np.linalg.norm(mitten[0] - mitten[1]) > 30 and .12 < zu.mean() < .88
-        med = np.median(eben[innen > 0], axis=0)
+        med = np.median(bgr, axis=0)
         aus.append(Teil(cx / PX - FELD[0] / 2, cy / PX - FELD[1] / 2, b / PX, h / PX, w % 180, form, farbname(med), bool(gemischt), bool(rand), c))
     return aus, m
 
 def griff(t, m):
     """Griff (x, z, Richtung, Breite) in mm oder None. Beide Backen brauchen freien Platz neben dem Teil."""
     if t.am_rand or t.gemischt: return None
-    hy, hx = m.shape; andere = m.copy(); cv2.drawContours(andere, [t.kontur], -1, 0, -1)
-    selbst = np.zeros_like(m); cv2.drawContours(selbst, [t.kontur], -1, 255, -1)
+    hy, hx = m.shape; q = t.kontur.reshape(-1, 2); rand = 20 * PX; ox, oy = (int(v) for v in np.maximum(q.min(0) - rand, 0)); ex, ey = (int(v) for v in q.max(0) + rand)
+    andere = m[oy:ey, ox:ex].copy(); selbst = np.zeros_like(andere)                          # Ausschnitt: Teil und 20 mm rundherum, die Backen brauchen höchstens 12
+    cv2.drawContours(andere, [t.kontur], -1, 0, -1, offset=(-ox, -oy)); cv2.drawContours(selbst, [t.kontur], -1, 255, -1, offset=(-ox, -oy))
     def frei(bild, x, z, r, quer0, quer1):
         """Rechteck ab quer0 bis quer1 in Richtung r, BACKE breit, liegt auf dem Gurt und ist leer."""
         r = math.radians(r); e, n = np.array([math.cos(r), math.sin(r)]), np.array([-math.sin(r), math.cos(r)]); mitte = np.array([x + FELD[0] / 2, z + FELD[1] / 2])
         p = np.array([mitte + e * a + n * b for a, b in ((quer0, -BACKE / 2), (quer1, -BACKE / 2), (quer1, BACKE / 2), (quer0, BACKE / 2))]) * PX
         if (p < 0).any() or (p > [hx, hy]).any(): return False
-        f = np.zeros_like(m); cv2.fillConvexPoly(f, p.round().astype(int), 255); return cv2.countNonZero(cv2.bitwise_and(f, bild)) < .02 * cv2.countNonZero(f)
+        p = p.round().astype(int) - (ox, oy); ax, ay = np.maximum(p.min(0), 0); bx, by = p.max(0) + 1; teil = bild[ay:by, ax:bx]
+        f = np.zeros_like(teil); cv2.fillConvexPoly(f, p - (ax, ay), 255); return cv2.countNonZero(cv2.bitwise_and(f, teil)) < .02 * cv2.countNonZero(f)
     for richtung, breite, lang in ((t.winkel + 90, t.breite, t.laenge), (t.winkel, t.laenge, t.breite)):
         if breite > BREITE_MAX: continue
         r = math.radians(richtung + 90)
@@ -92,6 +98,6 @@ def griff(t, m):
             x, z = t.x + math.cos(r) * d, t.z + math.sin(r) * d
             if abs(x) > GREIFBAR[0] or abs(z) > GREIFBAR[1]: continue
             px, pz = int((x + FELD[0] / 2) * PX), int((z + FELD[1] / 2) * PX)
-            if not selbst[min(hy - 1, pz), min(hx - 1, px)]: continue
+            if not selbst[min(hy - 1, pz) - oy, min(hx - 1, px) - ox]: continue
             if all(frei(andere, x, z, richtung, *q) for q in ((-breite / 2 - 8, -breite / 2 - .5), (breite / 2 + .5, breite / 2 + 8))): return x, z, richtung, breite
     return None

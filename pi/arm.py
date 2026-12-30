@@ -10,7 +10,7 @@ OBEN = 66.                    # Hub beim Schwenken
 KISTEN = [-80. - 25 * i for i in range(6)]; R_KISTE = 747.
 A_MIN, A_MAX = -3.6, 55.; UNTEN = -28.   # Schwingen: zu, ganz offen (56 mm); tiefster Hub
 PRESS = 4.                    # Grad, um die der Greifer weiter zu fährt als das Teil breit ist
-HUB_S = 1.                    # s für den ganzen Hub: 270° am Servo, schneller schafft er es nicht
+HUB_S = 1. / 94               # s je LDU Hub: 270° am Servo in 1 s, schneller schafft er es nicht
 TAKT = .04                    # s zwischen zwei Wegpunkten
 
 def gelenk(x, z):
@@ -51,9 +51,9 @@ def greifen(griff, nach, start, a0=20.):
         def f(u): v = u if hin else 1 - u; return (*fahrt(p, k, pi, ki, v), OBEN, wa + (wi - wa) * weich(v), von + (a - von) * weich(u))
         bis(dauer(p, k, pi, ki), f)
     schwenk(start, False, w, a0, auf); bis(.1, lambda u: (p, k, OBEN, w, auf))
-    bis(HUB_S, lambda u: (p, k, OBEN + (tief(auf) - OBEN) * sanft(u), w, auf)); marken["zu"] = len(weg)
+    bis(HUB_S * (OBEN - tief(auf)), lambda u: (p, k, OBEN + (tief(auf) - OBEN) * sanft(u), w, auf)); marken["zu"] = len(weg)
     bis(.3, lambda u: (p, k, tief(auf + (zu - auf) * weich(u)), w, auf + (zu - auf) * weich(u))); marken["fest"] = len(weg)
-    bis(HUB_S, lambda u: (p, k, tief(zu) + (OBEN - tief(zu)) * sanft(u), w, zu))
+    bis(HUB_S * (OBEN - tief(zu)), lambda u: (p, k, tief(zu) + (OBEN - tief(zu)) * sanft(u), w, zu))
     schwenk(nach, True, w, zu, zu); bis(.08, lambda u: weg[-1]); marken["los"] = len(weg)
     ende = weg[-1]; bis(.2, lambda u: (*ende[:4], min(A_MAX, zu + 15 * weich(u))))
     return weg, marken
