@@ -1,0 +1,18 @@
+node_modules/
+__pycache__/
+*.pyc
+regelseite/dist/
+regelseite/test-results/
+regelseite/coverage/
+.env
+.env.*
+*.log
+Thumbs.db
+out/*
+!out/lego-sortieranlage-de.mp4
+!out/lego-sortieranlage-en.mp4
+# fremde Agenten-Skills, siehe regelseite/skills-lock.json
+regelseite/.claude/skills/*
+!regelseite/.claude/skills/llm-wiki/
+# App-Symbole, erzeugt "tauri icon" aus public/icon.svg
+regelseite/src-tauri/icons/
