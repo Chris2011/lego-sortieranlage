@@ -1,6 +1,6 @@
 [
- {"de": ["Raspberry Pi 4 oder 5", "Grundbrett, neben dem Bandende", "wertet Fotos aus, wählt die Schachtel, plant den Armweg"], "en": ["Raspberry Pi 4 or 5", "base board, beside the end of the belt", "reads the photos, picks the box, plans the arm path"]},
- {"de": ["ESP32", "Grundbrett, neben dem Pi", "steuert alle sieben Servos im Takt"], "en": ["ESP32", "base board, next to the Pi", "drives all seven servos in step"]},
+ {"de": ["Raspberry Pi 4 oder 5", "Tisch, neben dem Bandende", "wertet Fotos aus, wählt die Schachtel, plant den Armweg"], "en": ["Raspberry Pi 4 or 5", "table, beside the end of the belt", "reads the photos, picks the box, plans the arm path"]},
+ {"de": ["ESP32", "Tisch, neben dem Pi", "steuert alle sieben Servos im Takt"], "en": ["ESP32", "table, next to the Pi", "drives all seven servos in step"]},
  {"de": ["Pi-Kamera 3", "Mast, Ende des Auslegers", "fotografiert das Sortierband von oben"], "en": ["Pi Camera 3", "mast, end of the boom", "photographs the sorting belt from above"]},
  {"de": ["LED-Leiste", "Ausleger, hinter der Kamera", "gleichmäßiges Licht für die Erkennung"], "en": ["LED bar", "boom, behind the camera", "even light for the recognition"]},
  {"de": ["Starker Servo DS3225", "Schulter, oben im Turm", "dreht den ganzen Arm"], "en": ["Strong servo DS3225", "shoulder, top of the tower", "turns the whole arm"]},
@@ -10,6 +10,6 @@
  {"de": ["Geekservo grau", "Greiferkopf", "öffnet und schließt die Backen"], "en": ["Geekservo grey", "gripper head", "opens and closes the jaws"]},
  {"de": ["Geekservo orange", "Konsole am Zuführband", "treibt das langsame Band, 8 auf 24 Zähne"], "en": ["Geekservo orange", "bracket at the feeder belt", "drives the slow belt, 8 to 24 teeth"]},
  {"de": ["Geekservo orange", "Konsole am Sortierband", "treibt das schnelle Band, 16 auf 16 Zähne"], "en": ["Geekservo orange", "bracket at the sorting belt", "drives the fast belt, 16 to 16 teeth"]},
- {"de": ["Netzteil 5 V / 10 A", "Grundbrett, hinter dem ESP32", "versorgt Servos und Licht"], "en": ["Supply 5 V / 10 A", "base board, behind the ESP32", "feeds the servos and the light"]},
- {"de": ["Schalterbox", "Grundbrett, vorn am Bandende", "Farbe an/aus, Start/Pause"], "en": ["Switch box", "base board, front, end of the belt", "colour on/off, start/pause"]}
+ {"de": ["Netzteil 5 V / 10 A", "Tisch, hinter dem ESP32", "versorgt Servos und Licht"], "en": ["Supply 5 V / 10 A", "table, behind the ESP32", "feeds the servos and the light"]},
+ {"de": ["Schalterbox", "Tisch, vorn am Bandende", "Farbe an/aus, Start/Pause"], "en": ["Switch box", "table, front, end of the belt", "colour on/off, start/pause"]}
 ]
