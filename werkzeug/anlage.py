@@ -2,12 +2,12 @@
 Koordinaten: x = Laufrichtung der Bänder, y nach oben, z quer (Arm steht bei -z). Einheit LDU (20 = 1 Noppe, 8 = 1 Platte, 1 LDU = 0,4 mm).
 Aufruf: python anlage.py  ->  schreibt modell-anlage.json, netze-anlage.bin und lego-sortieranlage.mpd
 """
-import math
+import collections, math
 import numpy as np
 import modell as M
 from modell import T, Ry, Rx, Rz, setz, teil, reihe, STEIN, PLATTE, LOCH, WEISS, SCHWARZ, ROT, BLAU, GELB, GRUEN, HELL, DUNKEL, ORANGE, AZUR
 teile, schritte = M.teile, M.schritte
-MAGENTA, HOLZ, METALL = 26, 19, 80
+MAGENTA, KARTON, METALL = 26, 19, 80
 X, Y, Z = np.eye(3)
 
 BAU = {"Rahmen": "Frame", "Band": "Belt", "Turm": "Tower", "Oberarm": "Upper arm", "Unterarm": "Forearm", "Greifer": "Gripper", "Kamera": "Camera", "Aufbau": "Set-up"}
@@ -60,7 +60,6 @@ M.eigen.update({
     # Standardservo mit runder 25T-Metallscheibe. Ursprung = Oberseite der Scheibe auf der Achse, lange Seite nach +z.
     "ds3225": M.bau(K((-25, -117, -25), (25, -16, 75)), K((-25, -53, -43), (25, -47, -25)), K((-25, -53, 75), (25, -47, 93)), C(15, -16, -6), C(31, -6, 0, n=32)),
     "m3x35": M.bau(C(3.75, -6, 70, n=12), C(7, 70, 76, n=12)),
-    "leiste6": M.bau(K((-7.5, 0, -50), (7.5, 80, 50))), "leiste6k": M.bau(K((-25, 0, -7.5), (25, 80, 7.5))), "leiste2k": M.bau(K((-25, 0, -2.5), (25, 80, 2.5))),
     "gurt1": M.bau(gurt(*ZUF, YR1, WR + 1)), "gurt2": M.bau(gurt(*SOR, YR2, WR + 1)),
     "kiste": M.bau(*ring(125, 187, 187.5, 5)), "kiste7": M.bau(*ring(125, 187, 187.5, 5)),
     "block": M.bau(*[K((-40, y, -40), (40, y + 23.4, 40)) for y in (-72, -48, -24)], *[C(6, 0, 4, n=12, mitte=(x, z)) for x in (-30, -10, 10, 30) for z in (-30, -10, 10, 30)]),       # dicker Block, nur im Film
@@ -95,10 +94,11 @@ def bett(y, x0, n):
         for z in (-200, 0, 200): setz("3033", DUNKEL, x0 + 60 + 120 * i, y + 8, z, 90)
 VS, VZ = 880, 0                                       # Mitte der Servokonsolen Sortier- / Zuführband
 fuss = [-840, -560, -280, 40, 360, 680, 940]
-schritt("Rahmen: Füße", "Sieben Querriegel legen: je zwei Platten 2×16 hintereinander. Dazwischen die Wandstreifen aus Platten 1 breit. Direkt auf dem Grundbrett bauen (90 × 90 cm).",
-        "Frame: feet", "Lay seven cross bars, each two 2×16 plates end to end. Fill the wall strips between them with 1-wide plates. Build directly on the base board (90 × 90 cm).", "Rahmen", el=50)
+schritt("Rahmen: Füße", "Sieben Querriegel legen: je zwei Platten 2×16 hintereinander. Dazwischen die Wandstreifen aus Platten 1 breit. Auf einem ebenen Tisch bauen, 90 × 90 cm frei. Auf der Armseite vier weitere Platten 2×16 unter der Wand durchstecken, 7 Noppen ragen nach außen: Dort wird der Turmfuß eingehängt.",
+        "Frame: feet", "Lay seven cross bars, each two 2×16 plates end to end. Fill the wall strips between them with 1-wide plates. Build on a level table with 90 × 90 cm of free space. On the arm side, run four more 2×16 plates under the wall, with 7 studs sticking out: the tower foot hooks in there.", "Rahmen", el=50)
 anker(0, fuss)
-for s in (-1, 1): wand(s, 0, 8, ohne(A0, A1, [(x - 20, x + 20) for x in fuss]))
+for s in (-1, 1): wand(s, 0, 8, ohne(A0, A1, [(x - 20, x + 20) for x in fuss] + [(XA - 80, XA + 80)] * (s < 0)))
+for x in (-60, -20, 20, 60): setz("4282", DUNKEL, XA + x, 8, -300, 90)      # Laschen unter der Wand für den Turmfuß
 def wandschritt(n, text="Fugen versetzt zur Lage darunter setzen.", en="Offset the joints from the layer below."):
     schritt(f"Rahmen: Wände, Lage {n}", text, f"Frame: walls, layer {n}", en, "Rahmen")
 for i in range(0, 6, 2):
@@ -221,52 +221,63 @@ for x, y in KLAPPEN:
 
 # ===================================================================== TURM (Schulter fest am Boden), örtlich: Achse = 0,0
 M.basis = T(XA, 0, ZA)
-def kasten_servo(o, zs, gruppe, name_):
-    """Holzleisten und Servo in der Tasche; o = Mitte Drehkranz, zs = Richtung der langen Servoseite (+1/-1)."""
+def servo(o, zs, gruppe):
+    """Servo in der Tasche; o = Mitte Drehkranz, zs = Richtung der langen Servoseite (+1/-1). Er hängt an der Metallscheibe, die Ohren ragen in die Fenster der Stirnwände."""
+    teil("ds3225", SCHWARZ, T(0, o - 32, 0) @ (np.eye(4) if zs > 0 else Ry(180)), gruppe)
+def keile(o, zs, gruppe, farbe):
+    """Vier LEGO-Keile je Tasche: Stein 2×6 hochkant (24) + dünne Liftarme auf den Noppen (10) = 34 LDU. Zwischen den Wänden bleiben 52 LDU für 50 LDU Servo."""
     d = T(0, o - 32, 0) @ (np.eye(4) if zs > 0 else Ry(180))
-    for x in (-32.5, 32.5): teil("leiste6", HOLZ, d @ T(x, -110, 20), gruppe)
-    teil("leiste6k", HOLZ, d @ T(0, -110, -32.5), gruppe); teil("leiste2k", HOLZ, d @ T(0, -110, 77.5), gruppe)
-    teil("ds3225", SCHWARZ, d, gruppe)
+    for v in (-1, 1):
+        for y in (-102, -62):
+            teil("2456", farbe, d @ achsen(Z, -v * X, (36 * v, y, 20)), gruppe)
+            for q in (-10, 10): balken("32063", farbe, (d @ T(31 * v, y + q, 20))[:3, 3], X, Z, gruppe)
 B1 = dict(nur=["Turm"], az=215)
-schritt("Turm: Fuß", "Zwei Lagen aus je zwei Platten 8×16, kreuzweise. Den Fuß später mit vier Schrauben oder starkem Klebeband auf dem Grundbrett befestigen. Er muss den ausgestreckten Arm halten.",
-        "Tower: foot", "Two crossed layers of two 8×16 plates each. Later fix the foot to the base board with four screws or strong tape. It has to hold the outstretched arm.", "Turm", **B1)
-for z in (-60, 100): setz("92438", DUNKEL, 0, 8, z)
-for x in (-80, 80): setz("92438", DUNKEL, x, 16, 20, 90)
+schritt("Turm: Fuß unten", "Vier Platten als Kreuz auslegen, Arme 8 Noppen breit. Die Seite ohne Arm zeigt zum Bandrahmen, dort liegen schon die vier Laschen.",
+        "Tower: foot, bottom", "Lay out four plates as a cross, arms 8 studs wide. The side without an arm faces the belt frame, where the four tabs already lie.", "Turm", az=215, el=48)
+setz("92438", DUNKEL, 0, 8, 0, 90); setz("92438", DUNKEL, 0, 8, -320, 90); setz("41539", DUNKEL, 160, 8, 20); setz("92438", DUNKEL, -240, 8, 20)
+schritt("Turm: Fuß oben", "Zweite Plattenlage, Fugen versetzt. Die zwei Platten 4×12 zum Rahmen hin auf die vier Laschen drücken. So stützen sich Turm und Bandrahmen gegenseitig, ohne Grundbrett und ohne Schrauben.",
+        "Tower: foot, top", "Second layer of plates, joints offset. Press the two 4×12 plates on the frame side onto the four tabs. Tower and belt frame then support each other, with no base board and no screws.", "Turm", az=215, el=48)
+setz("92438", DUNKEL, -160, 16, 20); setz("3035", DUNKEL, -360, 16, 20, 90); setz("41539", DUNKEL, 0, 16, -380)
+for v in (-40, 40): setz("3029", DUNKEL, 120, 16, 20 + v); setz("3029", DUNKEL, v, 16, 220, 90); setz("3029", DUNKEL, v, 16, -180, 90)
 def schacht(y, i, h):
     lang, kurz = ("3008", "3009") if h == 24 else ("3460", "3666")
     for v in (-1, 1):
         if i % 2: setz(lang, DUNKEL, 0, y + h, 20 + 70 * v); setz(kurz, DUNKEL, 70 * v, y + h, 20, 90)
         else: setz(lang, DUNKEL, 70 * v, y + h, 20, 90); setz(kurz, DUNKEL, 0, y + h, 20 + 70 * v)
-for a, b in ((0, 7), (7, 14)):
-    schritt("Turm: Schacht" + (" unten" if a == 0 else " oben"), "Sieben Lagen: außen 8×8 Noppen, innen hohl, Ecken im Wechsel verzahnt." + (" Zum Schluss eine Plattenlage und zwei Platten 8×8 als Boden der Servotasche." if a else " Den Hohlraum mit Sand im Beutel oder alten Batterien beschweren."),
-            "Tower: shaft, " + ("lower half" if a == 0 else "upper half"), "Seven layers: 8×8 studs outside, hollow inside, corners interlocked alternately." + (" Finish with one plate layer and two 8×8 plates as the floor of the servo pocket." if a else " Weigh the cavity down with bagged sand or old batteries."), "Turm", **B1)
+schritt("Turm: Rippen", "Zwei Lagen Steine hochkant auf das Kreuz, Fugen versetzt. Die Reihen laufen durch die Turmwand hindurch, in jeder Lage die andere Richtung. Sie machen den Fuß steif.",
+        "Tower: ribs", "Two layers of bricks on the cross, joints offset. The rows run straight through the tower wall, the other direction in each layer. They make the foot stiff.", "Turm", az=215, el=48)
+fr = collections.defaultdict(set)
+for i in (0, 1):
+    for v in (-1, 1):
+        for q, (a, b), (k0, k1, k2, k3) in (("z", (-23, 17), (-3, -2, 4, 5)), ("x", (-20, 12), (-4, -3, 3, 4))):
+            neu = set()
+            for e, f in ([(a, b)] if (q == "z") == (i == 0) else [(a, k0), (k1, k2), (k3, b)]):
+                for nr, m, n in reihe(e, f, {"stein": STEIN}, (), fr[q, v]):
+                    neu |= {m, n}; c = (m + n) * 10
+                    if q == "z": setz(nr, DUNKEL, 70 * v, 40 + 24 * i, c, 90)
+                    else: setz(nr, DUNKEL, c, 40 + 24 * i, 20 + 70 * v)
+            fr[q, v] = neu
+for a, b in ((2, 8), (8, 14)):
+    schritt("Turm: Schacht" + (" unten" if a == 2 else " oben"), "Sechs Lagen: außen 8×8 Noppen, innen hohl, Ecken im Wechsel verzahnt." + (" Zum Schluss eine Plattenlage und zwei Platten 8×8 als Boden der Servotasche." if a > 2 else " Danach 700 g Metall in den Hohlraum: Schrauben, Muttern oder Kleingeld in einem festen Beutel. Sand ist zu leicht. Das ist das Gegengewicht zum Arm. Nicht weglassen, sonst kann der Turm kippen."),
+            "Tower: shaft, " + ("lower half" if a == 2 else "upper half"), "Six layers: 8×8 studs outside, hollow inside, corners interlocked alternately." + (" Finish with one plate layer and two 8×8 plates as the floor of the servo pocket." if a > 2 else " Then put 700 g of metal into the cavity: screws, nuts or coins in a sturdy bag. Sand is too light. This is the counterweight to the arm. Do not leave it out, or the tower may tip."), "Turm", **B1)
     for i in range(a, b): schacht(16 + 24 * i, i, 24)
 schacht(352, 0, 8)
 for y in (368, 376): setz("41539", DUNKEL, 0, y, 20)
-def tasche(oben, i, h, farbe, gruppe, mitte, luecke=False):
-    """Lage der Servotasche 8×8 Noppen, innen 4×6."""
-    s26 = "2456" if h == 24 else "3795"; s14, s18, s24 = ("3010", "3008", "3001") if h == 24 else ("3710", "3460", "3020")
-    if i % 2:
-        for z in (-70, 70): setz(s18, farbe, 0, oben, mitte + z, 0, gruppe)
-        for x in (-60, 60): setz(s26, farbe, x, oben, mitte, 90, gruppe)
-    else:
-        for x in (-60, 60):
-            for z in (-40, 40): setz(s24, farbe, x, oben, mitte + z, 90, gruppe)
-        setz(s14, farbe, 0, oben, mitte - 70, 0, gruppe)
-        if luecke:
-            for x in (-30, 30): setz("3005", farbe, x, oben, mitte + 70, 0, gruppe)
-        else: setz(s14, farbe, 0, oben, mitte + 70, 0, gruppe)
-schritt("Turm: Servotasche", "Fünf Lagen Steine um einen Hohlraum von 4×6 Noppen. In der obersten Lage bleibt hinten eine Lücke für das Kabel.", "Tower: servo pocket", "Five layers of bricks around a 4×6 stud cavity. Leave a gap at the rear of the top layer for the cable.", "Turm", **B1)
-for i in range(5): tasche(400 + 24 * i, i, 24, DUNKEL, "fest", 20, i == 4)
-schritt("Turm: Schulterservo", "Starken 270°-Servo per Software in die Mitte stellen, runde Metallscheibe aufschrauben. Servo in die Tasche stellen und mit Holzleisten festkeilen: drei Leisten 6 mm, eine 2 mm. Die Achse muss genau in der Mitte zwischen den späteren Lochsteinen sitzen. Er darf nicht wackeln.",
-        "Tower: shoulder servo", "Centre the strong 270° servo in software and screw on the round metal disc. Stand the servo in the pocket and wedge it with wooden strips: three 6 mm and one 2 mm. The axle must sit exactly midway between the Technic bricks added next. It must not wobble.", "Turm", az=215, el=50)
-kasten_servo(YO, 1, "fest", "s")
+schritt("Turm: Servotasche", "Vier Lagen um einen Hohlraum von 6×6 Noppen. In Lage 3 und 4 bleibt vorn und hinten ein Fenster, 4 Noppen breit: Dort ragen die Befestigungsohren und das Kabel des Servos hinein.", "Tower: servo pocket", "Four layers around a 6×6 stud cavity. In layers 3 and 4, leave a window 4 studs wide at the front and rear: the servo's mounting ears and cable go there.", "Turm", **B1)
+for i in (0, 1): schacht(376 + 24 * i, i, 24)
+for v in (-1, 1):
+    setz("3008", DUNKEL, 70 * v, 448, 20, 90); setz("3009", DUNKEL, 70 * v, 472, 20, 90)
+    for w in (-1, 1): setz("3005", DUNKEL, 50 * v, 448, 20 + 70 * w); setz("3004", DUNKEL, 60 * v, 472, 20 + 70 * w)
+schritt("Turm: Schulterservo", "Starken 270°-Servo per Software in die Mitte stellen, runde Metallscheibe aufschrauben. Eine Lage Gewebeband auf beide Breitseiten kleben. Vier Keile bauen: Stein 2×6, auf die Noppen zwei dünne Liftarme 1×6. Servo einsetzen, Achse genau in die Mitte. Links und rechts je zwei Keile hochkant übereinander einschieben, Liftarme zum Servo. Wackelt er noch, eine zweite Lage Gewebeband.",
+        "Tower: shoulder servo", "Centre the strong 270° servo in software and screw on the round metal disc. Stick one layer of cloth tape on both wide sides. Build four wedges: a 2×6 brick with two thin 1×6 liftarms on its studs. Insert the servo with the axle exactly in the middle. Push in two wedges on edge, one above the other, on the left and on the right, liftarms facing the servo. If it still wobbles, add a second layer of tape.", "Turm", az=215, el=50)
+servo(YO, 1, "fest"); keile(YO, 1, "fest", GELB)
 def kranz(o, gruppe_u, gruppe_o, basis_o):
     teil("18939", DUNKEL, T(0, o, 0), gruppe_u)
     for x in (-60, 60):
         for z in (-20, 20): entlang("2780", SCHWARZ, (x, o - 20, z), "x", gruppe_u)
-schritt("Turm: Drehkranz", "Unterteil des Drehkranzes mit 60 Zähnen zwischen zwei Lochsteine 1×8 nehmen, je Seite zwei Pins. Alles auf die Tasche drücken. Die Metallscheibe liegt mittig unter der Öffnung.",
-        "Tower: turntable", "Hold the lower half of the 60-tooth turntable between two 1×8 Technic bricks with two pins per side. Press the unit onto the pocket. The metal disc sits centred below the opening.", "Turm", **B1)
+schritt("Turm: Drehkranz", "Letzte Lage der Tasche aufsetzen, sie schließt die Fenster. Unterteil des Drehkranzes mit 60 Zähnen zwischen zwei Lochsteine 1×8 nehmen, je Seite zwei Pins. Alles auf die Tasche drücken. Die Metallscheibe liegt mittig unter der Öffnung.",
+        "Tower: turntable", "Add the last layer of the pocket, it closes the windows. Hold the lower half of the 60-tooth turntable between two 1×8 Technic bricks with two pins per side. Press the unit onto the pocket. The metal disc sits centred below the opening.", "Turm", **B1)
+schacht(472, 0, 24)
 for x in (-70, 70): setz("3702", DUNKEL, x, YO - 10, 20, 90)
 kranz(YO, "fest", None, None)
 
@@ -288,24 +299,28 @@ for x in (-70, 70): ro("3703", ORANGE, x, 30, 420, 90)
 schritt("Oberarm: Drehkranz", "Oberteil des Drehkranzes zwischen zwei Liftarme 13L pinnen. Die Liftarme auf der anderen Seite mit je zwei Pins an die Innenholme stecken.",
         "Upper arm: turntable", "Pin the upper half of the turntable between two 13L liftarms. Attach the other end of the liftarms to the inner rails with two pins each.", "Oberarm", **B2)
 dreh_oben(YO, "41239", 100, ORANGE, O)
-schritt("Oberarm: Ellbogentasche", "Am freien Ende die zweite Servotasche bauen. Sie hängt nach unten: innen 4×6 Noppen, Wände 2 Noppen dick. Zuerst die Quersteine auf Holmhöhe, dann von unten drei Lagen Steine und zwei Plattenlagen.",
-        "Upper arm: elbow pocket", "Build the second servo pocket at the free end. It hangs down: 4×6 studs inside, walls 2 studs thick. First the cross bricks at rail height, then three layers of bricks and two layers of plates from below.", "Oberarm", az=235, el=-22)
-def ellbogen(oben, h, voll, holme=True):
-    n24, n28, n26, n210 = ("3001", "93888", "2456", "3006") if h == 24 else ("3020", "3034", "3795", "3832")
-    for z in (400, 560):
-        if voll: ro(n28, ORANGE, 0, oben, z)
-        else: ro(n24, ORANGE, 0, oben, z)
-    for x in (-60, 60):
-        if voll: ro(n26, ORANGE, x, oben, 480, 90)
-        elif holme: ro(n210, ORANGE, x, oben, 480, 90)
-ellbogen(30, 24, False, False); ellbogen(6, 24, True); ellbogen(-18, 24, False); ellbogen(-42, 24, True); ellbogen(-66, 8, False); ellbogen(-74, 8, True)
-schritt("Oberarm: Boden der Tasche", "Zwei versetzte Plattenlagen unter die Tasche drücken. Sie tragen den Servo.", "Upper arm: pocket floor", "Press two staggered layers of plates under the pocket. They carry the servo.", "Oberarm", az=235, el=-22)
+B4 = dict(nur=["Oberarm"], az=235, el=-22)
+schritt("Oberarm: Ellbogentasche", "Am freien Ende den oberen Rand der zweiten Servotasche bauen: zwei Quersteine auf Holmhöhe, darunter vier Ecksteine 2×2 und zwei Seitensteine 1×6. Vorn und hinten bleibt ein Fenster für die Servo-Ohren.",
+        "Upper arm: elbow pocket", "At the free end, build the upper rim of the second servo pocket: two cross bricks at rail height, below them four 2×2 corner bricks and two 1×6 side bricks. Leave a window at the front and rear for the servo ears.", "Oberarm", **B4)
+def tasche(oben, h, voll):
+    """Lage der hängenden Tasche: außen 8×10 Noppen, innen 6×6."""
+    kurz, lang, s6, s10 = ("2456", "93888", "3009", "6111") if h == 24 else ("3795", "3034", "3666", "4477")
+    for z in (400, 560): ro(lang if voll else kurz, ORANGE, 0, oben, z)
+    for x in (-70, 70): ro(s6 if voll else s10, ORANGE, x, oben, 480, 90)
+for z in (400, 560):
+    ro("3001", ORANGE, 0, 30, z)
+    for x in (-60, 60): ro("3003", ORANGE, x, 6, z)
+for x in (-70, 70): ro("3009", ORANGE, x, 6, 480, 90)
+schritt("Oberarm: Ellbogenservo", "Zweiten starken Servo mittig stellen, Scheibe und Gewebeband wie an der Schulter. Arm umdrehen und den Servo von unten einsetzen, lange Seite zur Schulter, Ohren in die Fenster. Dann zwei Lagen Steine und zwei Plattenlagen um ihn herum bauen. Kabel durch den Arm zur Schulter führen.",
+        "Upper arm: elbow servo", "Centre the second strong servo, fit disc and cloth tape as at the shoulder. Turn the arm over and insert the servo from below, long side towards the shoulder, ears in the windows. Then build two layers of bricks and two layers of plates around it. Route the cable through the arm to the shoulder.", "Oberarm", **B4)
+M.basis = ORTO @ T(0, 0, L1); servo(YE, -1, O); M.basis = ORTO
+tasche(-18, 24, False); tasche(-42, 24, True); tasche(-66, 8, False); tasche(-74, 8, True)
+schritt("Oberarm: Keile und Boden", "Vier Keile wie an der Schulter bauen und von unten neben den Servo schieben. Zwei versetzte Plattenlagen verschließen die Tasche.", "Upper arm: wedges and floor", "Build four wedges as at the shoulder and push them in beside the servo from below. Two staggered layers of plates close the pocket.", "Oberarm", **B4)
+M.basis = ORTO @ T(0, 0, L1); keile(YE, -1, O, GELB); M.basis = ORTO
 ro("41539", ORANGE, 0, -82, 460); ro("3034", ORANGE, 0, -82, 560); ro("3034", ORANGE, 0, -90, 400); ro("41539", ORANGE, 0, -90, 500)
 schritt("Oberarm: Zwischenlage", "Lochplatte 2×8 genau über die Mitte des Drehkranzes legen. Durch das Loch links und rechts der Mitte wird später der Servo verschraubt. Rest mit Platten schließen, die Tasche bleibt offen.",
         "Upper arm: middle layer", "Lay a 2×8 plate with holes exactly over the centre of the turntable. The holes left and right of the centre will take the servo screws. Fill the rest with plates and leave the pocket open.", "Oberarm", **B2)
-ro("3034", ORANGE, 0, 38, -40); ro("3738", DUNKEL, 0, 38, 0); ro("92438", ORANGE, 0, 38, 180, 90); ro("3034", ORANGE, 0, 38, 360); ellbogen(38, 8, False)
-schritt("Oberarm: Ellbogenservo", "Zweiten starken Servo in Mittelstellung in die Tasche keilen, lange Seite zur Schulter. Kabel durch den Arm zur Schulter führen.", "Upper arm: elbow servo", "Wedge the second strong servo, centred, into the pocket with its long side towards the shoulder. Route the cable through the arm to the shoulder.", "Oberarm", az=235, el=48)
-M.basis = ORTO @ T(0, 0, L1); kasten_servo(YE, -1, O, "e"); M.basis = ORTO
+ro("3034", ORANGE, 0, 38, -40); ro("3738", DUNKEL, 0, 38, 0); ro("92438", ORANGE, 0, 38, 180, 90); ro("3034", ORANGE, 0, 38, 360); [ro("3034", ORANGE, 0, 38, z) for z in (400, 560)]; [ro("3795", ORANGE, x, 38, 480, 90) for x in (-60, 60)]
 schritt("Oberarm auf den Turm schrauben", "Oberteil des Drehkranzes auf das Unterteil rasten. Zwei Schrauben M3×35 von oben durch die Lochplatte in die Metallscheibe drehen. Sie sitzen links und rechts der Mitte, Abstand 16 mm. Bei Servo-Mittelstellung zeigt der Arm schräg zum Trichter, 45° zum Band. Das Bild zeigt ihn parallel zum Band.",
         "Screw the upper arm to the tower", "Snap the upper half of the turntable onto the lower half. Drive two M3×35 screws from above through the plate with holes into the metal disc. They sit left and right of the centre, 16 mm apart. With the servo centred, the arm points diagonally at the hopper, 45° to the belt. The picture shows it parallel to the belt.", "Oberarm", nur=["Turm", "Oberarm"], az=235, el=40)
 def schrauben(o, gruppe):
@@ -442,11 +457,11 @@ schritt("Kamera und Licht", "Raspberry-Pi-Kamera 3 mit doppelseitigem Klebeband 
 teil("kamera", GRUEN, T(*KAMERA)); teil("led", WEISS, T(XA, YM, 150))
 
 # ===================================================================== AUFBAU
-schritt("Elektronik", "Raspberry Pi, ESP32, Netzteil und Schalterbox hinter dem Bandende auf das Grundbrett kleben. Nach Schaltplan verkabeln.", "Electronics", "Fix the Raspberry Pi, ESP32, power supply and switch box to the base board beyond the end of the belt. Wire everything according to the diagram.", "Aufbau", az=60, el=36)
+schritt("Elektronik", "Raspberry Pi, ESP32, Netzteil und Schalterbox hinter dem Bandende mit doppelseitigem Klebeband auf den Tisch kleben. Nach Schaltplan verkabeln.", "Electronics", "Fix the Raspberry Pi, ESP32, power supply and switch box to the table with double-sided tape beyond the end of the belt. Wire everything according to the diagram.", "Aufbau", az=60, el=36)
 for nr, f, x, z, d in (("raspi", GRUEN, 900, -430, 0), ("esp32", SCHWARZ, 900, -550, 90), ("netzteil", SCHWARZ, 940, -740, 90), ("schalter", DUNKEL, 1080, -430, 90)): teil(nr, f, T(x, 2, z) @ Ry(d))
 schritt("Schachteln aufstellen", "Sechs offene Schachteln, etwa 180 × 100 mm und 75 mm hoch, im Bogen um den Turm. Eine siebte, 25 cm breit, quer hinter das Bandende. Ihr Rand liegt 5 mm unter dem Band, so fällt alles hinein, was der Arm nicht greifen kann. Diese Teile wieder in den Trichter geben.",
         "Place the bins", "Arrange six open boxes, about 180 × 100 mm and 75 mm high, in an arc around the tower. A seventh, 25 cm wide, goes across the end of the belt. Its rim sits 5 mm below the belt, so everything the arm cannot grip drops in. Put those parts back into the hopper.", "Aufbau", az=60, el=46)
-for w in KISTEN: teil("kiste", HOLZ, T(XA, 0, ZA) @ Ry(w) @ T(0, 0, R_KISTE))
+for w in KISTEN: teil("kiste", KARTON, T(XA, 0, ZA) @ Ry(w) @ T(0, 0, R_KISTE))
 teil("kiste7", DUNKEL, T(1096, 0, 0))
 
 LOSE = ["3001", "3003", "3004", "3005", "3010", "3008", "3020", "3023", "3024", "3795", "3027", "3034", "3032", "3062b", "6141", "3069b", "3070b", "2431", "87079", "3068b", "32523", "3705", "3941", "3040b", "3022", "3710", "3002", "3031", "3666", "30145", "block"]   # Beispielteile im Film

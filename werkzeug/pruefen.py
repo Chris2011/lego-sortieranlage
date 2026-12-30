@@ -5,7 +5,7 @@ import modell as M, ldraw as L
 import anlage as A
 fehler = []
 P = M.teile
-RUND = {"2780","3705","3707","3737","44294","59443","32123a","3713","57520","6589","geekservo","32316","32526","32524","57518","3941","sensor","esp32","3709b","2654","3647","3648b","3706","41239","40490","32525","32523","32140","32556"}
+RUND = {"2780","3705","3707","3737","44294","59443","32123a","3713","57520","6589","geekservo","32316","32526","32524","57518","3941","sensor","esp32","3709b","2654","3647","3648b","3706","41239","40490","32525","32523","32140","32556","32063"}
 RUND |= {"3708","4519","32062","94925","18938","18939","32278","64781","11478"} | set(M.eigen)
 VERBINDER = {"2780","3705","3707","3737","44294","3706","32556","3708","32062","4519"}
 def lokal(nr):
@@ -61,11 +61,12 @@ gr = collections.defaultdict(list)
 for i, t in enumerate(P):
     if t["gruppe"] not in ("band",) and t["nr"] not in ("sensor", "esp32", "59443", "32123a", "6589", "57520", "3713", "3647", *(set(M.eigen) | {"94925", "3648b"})) and t["gruppe"] != "finger": gr[finde(i)].append(i)
 print("Baugruppen (Teile):", sorted((len(g) for g in gr.values()), reverse=True))
+keil = lambda i: P[i]["nr"] in ("2456", "32063") and abs(P[i]["m"][1, 1]) < .1       # lose Keile neben dem Servo, sitzen zwischen Wand und Servo
 for g in gr.values():
-    if len(g) < 5: fehler.append("Lose: " + "; ".join(text(P[i]) for i in g[:4]))
+    if len(g) < 5 and not all(map(keil, g)): fehler.append("Lose: " + "; ".join(text(P[i]) for i in g[:4]))
 # Baubarkeit: jeder feste Stein hängt in seinem Schritt an etwas, das dann schon da ist
 for i, t in enumerate(P):
-    if t["gruppe"] == "fest" and t["nr"] not in RUND - {"3709b"} and t["schritt"] and t["a"][1] > 9 and not any(P[j]["schritt"] <= t["schritt"] for j in mit[i]): fehler.append("Hängt in der Luft: " + text(t))
+    if t["gruppe"] == "fest" and t["nr"] not in RUND - {"3709b"} and t["schritt"] and t["a"][1] > 9 and not keil(i) and not any(P[j]["schritt"] <= t["schritt"] for j in mit[i]): fehler.append("Hängt in der Luft: " + text(t))
 # 3. Bewegung mit echten Netzen
 def netz(t):
     v = np.asarray(M.netz(t["nr"])).reshape(-1, 3) * ([1, .97, 1] if t["nr"] in ("41239", "40490", "32525", "32316", "32523", "32140", "32278", "32526", "11478", "64781") else 1); m = fcl.BVHModel(); m.beginModel(len(v), len(v) // 3); m.addSubModel(v, np.arange(len(v)).reshape(-1, 3)); m.endModel(); return m
@@ -74,5 +75,13 @@ def obj(t, m=None):
     g = _n.setdefault(t["nr"], None) or netz(t); _n[t["nr"]] = g; m = t["m"] if m is None else m
     return fcl.CollisionObject(g, fcl.Transform(m[:3, :3].copy(), m[:3, 3].copy()))
 def treffer(o, r): return fcl.collide(o, r, fcl.CollisionRequest(num_max_contacts=1), fcl.CollisionResult())
+# Starke Servos: nichts darf sie durchdringen, die Keile müssen seitlich knapp anliegen
+for t in P:
+    if t["nr"] != "ds3225": continue
+    o = obj(t); nah = [q for q in P if q is not t and (q["a"] < t["b"] + 5).all() and (q["b"] > t["a"] - 5).all()]
+    for q in nah:
+        if q["nr"] not in ("18938", "18939", "m3x35") and treffer(o, obj(q)): fehler.append(f"Servo steckt in {text(q)}")
+    d = [fcl.distance(o, obj(q), fcl.DistanceRequest(), fcl.DistanceResult()) * .4 for q in nah if q["nr"] == "32063"]
+    print("Servo:", len(nah), "Nachbarn, Luft zu den Keilen mm:", sorted({round(v, 2) for v in d}))
 import pruefen_anlage; pruefen_anlage.los(P, obj, treffer, fehler, text)
 print(len(P), "Teile;", len(fehler), "Fehler"); print("\n".join(fehler[:45])); sys.exit(bool(fehler))

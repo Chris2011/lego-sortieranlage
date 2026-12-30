@@ -27,14 +27,16 @@ def los(P, obj, treffer, fehler, text):
             lagen += [(f"Fahrt {x - A.XA:+d}/{z:+d} nach {i + 1} {u:.2f}", *fahrt(p0, k0, pe, ke, u), 66, 90 * u, 10) for u in np.linspace(0, 1, 41 if i == 0 else 9)]
     grund = {}
     def stellung(t, z): return z[t["gruppe"]] @ t["m"]
-    for name, p1, p2, h, w, a in lagen:
+    teil_, von = map(int, os.environ.get("TEIL", "0/1").split("/"))      # TEIL=0/3 … 2/3: die Stellungen auf mehrere Läufe verteilen
+    for name, p1, p2, h, w, a in lagen[teil_::von]:
         z = A.kette(p1, p2, h, w, a)
         for t in bew:
             if t["gruppe"] == "ober" and t["m"][1, 3] < A.YO + 40 and abs(np.linalg.inv(A.ORTO) @ t["m"][:, 3])[2] < 45: continue   # Drehkranz sitzt auf dem Turm
             cd = fcl.CollisionData(request=fcl.CollisionRequest(num_max_contacts=1)); mgr.collide(obj(t, stellung(t, z)), cd, fcl.defaultCollisionCallback); n += 1
             if cd.result.is_collision:
                 o = obj(t, stellung(t, z)); u = next(u for u, uo in hin if treffer(o, uo)); gef[t["nr"] + " " + t["gruppe"], text(u)].append(name)
-    print(f"Arm gegen Umgebung: {len(lagen)} Stellungen, {'frei' if not gef else 'KOLLISION'}")
+    print(f"Arm gegen Umgebung: {len(lagen[teil_::von])} von {len(lagen)} Stellungen, {'frei' if not gef else 'KOLLISION'}")
+    if teil_: return
     # 2. Baugruppen des Arms gegeneinander; Kontakte in der Bauhaltung (Pins, Zahnräder) sind gewollt
     gruppen = [("ober",), ("unter", "ritzel"), ("hub",), ("hand", "z8", "r1", "r2", "l1", "l2", "br", "bl")]
     wo = {g: i for i, gs in enumerate(gruppen) for g in gs}
@@ -68,7 +70,7 @@ def los(P, obj, treffer, fehler, text):
     # 3. Winkelgrenzen, Kräfte (Dichte ABS 1,05 g/cm³, Teile zu rund 45 % massiv)
     p = np.array([l[1:3] for l in lagen]); print("Schulter %.0f…%.0f°, Knick %.0f…%.0f°" % (p[:, 0].min(), p[:, 0].max(), p[:, 1].min(), p[:, 1].max()))
     if np.ptp(p[:, 0]) > 262 or np.ptp(p[:, 1]) > 262: fehler.append("Servoweg über 262°")
-    M = A.M; MASSE = {"geekservo": 13, "ds3225": 67, "m3x35": 2, "leiste6": 3, "leiste6k": 1.5, "leiste2k": .5, "lippe": .7}
+    M = A.M; MASSE = {"geekservo": 13, "ds3225": 67, "m3x35": 2, "lippe": .7}
     def masse(t):
         if t["nr"] in MASSE: return MASSE[t["nr"]]
         a, b = M.L.bbox(t["nr"] + ".dat"); return float(np.prod((b - a) * .04)) * 1.05 * .45
@@ -80,3 +82,31 @@ def los(P, obj, treffer, fehler, text):
     print(f"Hubservo: {(hub + 25) * .8:.0f} von 500 g·cm")
     if schulter > 21000 * .5: fehler.append("Schulterservo über 50 % belastet")
     if (hub + 25) * .8 > 250: fehler.append("Hubservo über 50 % belastet")
+    # 4. Kippen ohne Grundbrett: Schwerpunkt von Turm + Arm + 30 g Last, dazu die Trägheitskraft beim Anfahren. Die Standfläche ist der Turmfuß allein, mit den vier Laschen, der Rahmen zählt nicht mit.
+    turm = [t for t in fest if A.schritte[t["schritt"]]["bau"] == "Turm"]
+    def mitte(ts, z=None):
+        m = np.array([masse(t) for t in ts]); o = []
+        for t in ts:
+            v = np.asarray(M.netz(t["nr"])).reshape(-1, 3); w = t["m"] if z is None else stellung(t, z); o.append(w[:3, :3] @ (v.min(0) + v.max(0)) / 2 + w[:3, 3])
+        return m.sum(), m @ np.array(o)
+    BALLAST = 700; mt, st = mitte(turm); mt += BALLAST; st = st + BALLAST * np.array([A.XA, 110, A.ZA + 20])      # Stahl im Schacht, siehe Schritt „Turm: Schacht unten“
+    boden = [t for t in turm + [t for t in fest if t["nr"] == "4282" and t["m"][2, 3] == -300] if t["a"][1] < 1]; ecken_f = np.array([(x, z) for t in boden for x in (t["a"][0], t["b"][0]) for z in (t["a"][2], t["b"][2])])
+    # konvexe Hülle der Standfläche
+    def huelle(p):
+        p = sorted(map(tuple, p)); kr = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        def halb(q):
+            h = []
+            for x in q:
+                while len(h) > 1 and kr(h[-2], h[-1], x) <= 0: h.pop()
+                h.append(x)
+            return h[:-1]
+        return np.array(halb(p) + halb(p[::-1]))
+    H = huelle(ecken_f); schlimm = []
+    for name, p1, p2, h, w, a in lagen:
+        z = A.kette(p1, p2, h, w, a); ma, sa = mitte(bew, z); g_ = z["hub"] @ np.linalg.inv(A.kette()["hub"]) @ A.ORTG; last = np.array([g_[0, 3], 200, g_[2, 3]])
+        ges = mt + ma + 30; s = (st + sa + 30 * last) / ges; r = (sa / ma)[[0, 2]] - [A.XA, A.ZA]; hoch = sa[1] / ma
+        stoss = ma * np.linalg.norm(r) * .0004 * al / 9.81 * hoch / ges   # waagerechte Kraft mal Höhe, als Verschiebung des Schwerpunkts in LDU
+        rand = min(np.cross(H[(i + 1) % len(H)] - H[i], s[[0, 2]] - H[i]) / np.linalg.norm(H[(i + 1) % len(H)] - H[i]) for i in range(len(H)))
+        schlimm.append(((rand - stoss) * .4, rand * .4, name))
+    print(f"Kippen: Turm {mt:.0f} g, Arm {ma:.0f} g; ruhig mindestens {min(s[1] for s in schlimm):.0f} mm, beim Anfahren {min(schlimm)[0]:.0f} mm bis zur Kippkante ({min(schlimm)[2]})")
+    if min(schlimm)[0] < 25: fehler.append("Turm kippt ohne Befestigung")
