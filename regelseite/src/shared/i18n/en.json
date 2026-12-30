@@ -1,0 +1,80 @@
+{
+  "rules": {
+    "title": "Sorting rules",
+    "lead": "Decide which part goes into which box. The machine takes over saved changes before its next round.",
+    "darkTheme": "Dark theme",
+    "lightTheme": "Light theme",
+    "loading": "Loading rules …",
+    "retry": "Try again",
+    "mode": "Who decides?",
+    "modes": {
+      "auto": "The machine",
+      "regeln": "My own rules"
+    },
+    "modeHint": {
+      "auto": "Groups parts by size and shape and gives each new group the next free box. Box 6 takes the rest. Your own rules are kept.",
+      "regeln": "The first rule that fits decides. Parts without a fitting rule go into box 6."
+    },
+    "lists": {
+      "groesse": "By size and shape",
+      "farbe": "By colour"
+    },
+    "listHint": {
+      "groesse": "Used while the colour switch on the machine is off.",
+      "farbe": "Used while the colour switch on the machine is on."
+    },
+    "add": "Add rule",
+    "newName": "New rule",
+    "name": "Name",
+    "box": "Box {n}",
+    "boxLabel": "Box for {name}",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "remove": "Delete {name}",
+    "shape": "Shape",
+    "shapes": {
+      "any": "Any",
+      "rechteck": "Rectangular",
+      "rund": "Round",
+      "sonst": "Other"
+    },
+    "length": "Long side in studs",
+    "width": "Short side in studs",
+    "from": "from",
+    "to": "to",
+    "colours": "Colours",
+    "anyColour": "any",
+    "colour": {
+      "rot": "Red",
+      "orange": "Orange",
+      "gelb": "Yellow",
+      "gruen": "Green",
+      "blau": "Blue",
+      "violett": "Purple",
+      "weiss": "White",
+      "grau": "Grey",
+      "schwarz": "Black"
+    },
+    "problems": {
+      "name": "Give the rule a name.",
+      "length": "Long side: whole numbers from 1 to 16, \"from\" not above \"to\".",
+      "width": "Short side: whole numbers from 1 to 16, \"from\" not above \"to\"."
+    },
+    "everything": "No condition set: fits every part that is left.",
+    "everythingBlocks": "No condition set: fits every part, so the rules below are never used.",
+    "invalid": "Fix the marked rules before saving.",
+    "unsaved": "Changes not saved yet",
+    "saved": "Saved",
+    "discard": "Discard",
+    "save": "Save"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to the start"
+  },
+  "errors": {
+    "unknown": "Something went wrong: {detail}",
+    "offline": "The Pi does not answer. Is server.py running?",
+    "rejected": "The Pi refused: {detail}"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "rules": {
+    "title": "Sortierregeln",
+    "lead": "Lege fest, welches Teil in welche Schachtel kommt. Die Anlage übernimmt Gespeichertes vor der nächsten Runde.",
+    "darkTheme": "Dunkles Design",
+    "lightTheme": "Helles Design",
+    "loading": "Regeln werden geladen …",
+    "retry": "Nochmal versuchen",
+    "mode": "Wer entscheidet?",
+    "modes": {
+      "auto": "Die Anlage",
+      "regeln": "Meine Regeln"
+    },
+    "modeHint": {
+      "auto": "Bildet Gruppen nach Größe und Form und gibt jeder neuen Gruppe die nächste freie Schachtel. Schachtel 6 nimmt den Rest. Deine Regeln bleiben erhalten.",
+      "regeln": "Die erste passende Regel entscheidet. Teile ohne passende Regel kommen in Schachtel 6."
+    },
+    "lists": {
+      "groesse": "Nach Größe und Form",
+      "farbe": "Nach Farbe"
+    },
+    "listHint": {
+      "groesse": "Gilt, solange der Farbschalter an der Anlage aus ist.",
+      "farbe": "Gilt, solange der Farbschalter an der Anlage an ist."
+    },
+    "add": "Regel hinzufügen",
+    "newName": "Neue Regel",
+    "name": "Name",
+    "box": "Schachtel {n}",
+    "boxLabel": "Schachtel für {name}",
+    "up": "{name} nach oben",
+    "down": "{name} nach unten",
+    "remove": "{name} löschen",
+    "shape": "Form",
+    "shapes": {
+      "any": "Egal",
+      "rechteck": "Rechteckig",
+      "rund": "Rund",
+      "sonst": "Sonstige"
+    },
+    "length": "Lange Seite in Noppen",
+    "width": "Kurze Seite in Noppen",
+    "from": "von",
+    "to": "bis",
+    "colours": "Farben",
+    "anyColour": "egal",
+    "colour": {
+      "rot": "Rot",
+      "orange": "Orange",
+      "gelb": "Gelb",
+      "gruen": "Grün",
+      "blau": "Blau",
+      "violett": "Violett",
+      "weiss": "Weiß",
+      "grau": "Grau",
+      "schwarz": "Schwarz"
+    },
+    "problems": {
+      "name": "Gib der Regel einen Namen.",
+      "length": "Lange Seite: ganze Zahlen von 1 bis 16, „von“ nicht größer als „bis“.",
+      "width": "Kurze Seite: ganze Zahlen von 1 bis 16, „von“ nicht größer als „bis“."
+    },
+    "everything": "Keine Bedingung: passt auf jedes übrige Teil.",
+    "everythingBlocks": "Keine Bedingung: passt auf jedes Teil, die Regeln darunter greifen nie.",
+    "invalid": "Erst die markierten Regeln korrigieren.",
+    "unsaved": "Noch nicht gespeichert",
+    "saved": "Gespeichert",
+    "discard": "Verwerfen",
+    "save": "Speichern"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "home": "Zurück zum Start"
+  },
+  "errors": {
+    "unknown": "Etwas ist schiefgegangen: {detail}",
+    "offline": "Der Pi antwortet nicht. Läuft server.py?",
+    "rejected": "Der Pi lehnt ab: {detail}"
+  }
+}
