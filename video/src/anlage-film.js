@@ -1,5 +1,6 @@
 // Film der Sortieranlage. Alle Armfahrten stammen aus dem Pi-Programm (werkzeug/film_anlage.py).
 import {bauen, THREE, V, weich, klemm} from './szene.js';
+import {bausteine, einstellungIn} from './film-bausteine.js';
 export const EINSTELLUNGEN = [
   {id: 'titel', von: 0, bis: 4}, {id: 'aufbau', von: 4, bis: 14}, {id: 'einbau', von: 14, bis: 28}, {id: 'haufen', von: 28, bis: 40}, {id: 'schachteln', von: 40, bis: 46},
   {id: 'erkennen', von: 46, bis: 52}, {id: 'greifen', von: 52, bis: 58.5}, {id: 'rund', von: 58.5, bis: 64},
@@ -8,7 +9,7 @@ export const EINSTELLUNGEN = [
 export const FPS = 30;
 export const DAUER = 83 * FPS;
 export const EINBAU_AB = (i) => 0.5 + i * 0.6; // Sekunde, in der Nummer i erscheint
-export const einstellung = (t) => { const e = EINSTELLUNGEN.find((x) => t < x.bis) ?? EINSTELLUNGEN.at(-1); return {...e, u: (t - e.von) / (e.bis - e.von), s: t - e.von}; };
+const einstellung = einstellungIn(EINSTELLUNGEN);
 
 export const anlageFilmBauen = (modell, groesse, plan, sim) => {
   const s = bauen(modell, groesse), N = s.daten.anlage, G = Math.PI / 180, {weg, takt, teile, haufen, baender, vor, gurt} = plan;
@@ -39,28 +40,10 @@ export const anlageFilmBauen = (modell, groesse, plan, sim) => {
   griffteile.forEach((d) => {
     const liegt = lage(d.x, gurt[1] + d.unten, d.z, d.w); d.inHand = handMatrix(d.fest).invert().multiply(liegt); d.boden = 8 + 26 * (kisten[d.kiste] ?? 0); kisten[d.kiste] = (kisten[d.kiste] ?? 0) + 1;
   });
-  // Teile im Trichter, während sie durch die Schlitztreppe laufen: gerechnete Physik aus werkzeug/schlitz_simulation.py
-  const simteile = sim.teile.map((d) => ({...d, o: neu(d)})), HALB = new THREE.Matrix4().makeRotationX(Math.PI);
-  const simStellen = (n) => simteile.forEach(({o, h}, i) => {
-    o.visible = n >= 0; if (n < 0) return; const [x, y, z, ...q] = sim.bilder[Math.min(n, sim.bilder.length - 1)].slice(7 * i, 7 * i + 7);
-    o.matrix.compose(V(x, y, z), new THREE.Quaternion(...q).normalize(), V(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, h / 2, 0)).multiply(HALB); o.visible = x < 2000;
-  });
-  const finger = bauteile.filter((o) => o.userData.nr === '32523').map((o) => { const [x, y] = N.klappen.reduce((a, b) => Math.abs(b[0] - o.userData.m[12]) < Math.abs(a[0] - o.userData.m[12]) ? b : a); return {o, x, y}; });
-  const fingerStellen = (n) => finger.forEach(({o, x, y}, i) => { // pendeln um ihre Achse, Winkel aus derselben Simulation
-    if (n >= 0) o.matrix.copy(o.userData.heim).premultiply(new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationZ(sim.finger[Math.min(n, sim.finger.length - 1)][i] * G)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, 0)));
-  });
-  const schildchen = (text, hell, rund, breite) => { // steht immer zur Kamera, nie verdeckt
-    const c = document.createElement('canvas'); c.width = rund ? 128 : 384; c.height = 128; const q = c.getContext('2d'); q.fillStyle = hell; q.beginPath(); q.roundRect(4, 4, c.width - 8, 120, 60); q.fill(); q.lineWidth = 7; q.strokeStyle = '#fffaf0'; q.stroke();
-    q.fillStyle = '#fffaf0'; q.font = '700 74px "Segoe UI",Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, c.width / 2, 68);
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({map: tx, depthTest: false, fog: false, toneMapped: false})); o.scale.set(breite, breite * 128 / c.width, 1); o.renderOrder = 30; s.scene.add(o); return o;
-  };
+  const {simStellen, fingerStellen, schildchen, einbauZeigen} = bausteine(s, sim);
   const nummern = N.einbau.map((d, i) => { const o = schildchen(String(i + 1), '#8d1450', true, 74); o.position.set(d.ort[0], d.ort[1] + (i === 8 ? -50 : 30), d.ort[2]); return o; });
   const fachnummern = [...N.kisten.map((w) => [N.xa + Math.sin(w * G) * N.r_kiste, N.za + Math.cos(w * G) * N.r_kiste]), [1096, 0]].map(([x, z], i) => { const o = schildchen(String(i + 1), '#0a56b8', true, 130); o.position.set(x, 215, z); return o; });
   const hoehen = N.sperren.map(([x, y]) => { const o = schildchen(`${Math.round((y - gurt[0]) * 0.4)} mm`, '#1d2226', false, 100); o.position.set(x, y + 62, 215); return o; });
-  // Elektronik liegt teils im Gehäuse: Tiefe löschen, dann obenauf zeichnen
-  const loeschen = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); loeschen.frustumCulled = false; loeschen.renderOrder = 9; loeschen.onBeforeRender = (r) => r.clearDepth(); s.scene.add(loeschen);
-  const geraet = new Set(N.einbau.map((d) => d.teil)), blass = (f) => s.mat('#' + new THREE.Color(s.farbe[f]).lerp(new THREE.Color('#ffffff'), 0.62).getHexString());
-
   const teileStellen = (t, z) => {
     const ganz = bandweg(t);
     for (const d of griffteile) {
@@ -107,8 +90,7 @@ export const anlageFilmBauen = (modell, groesse, plan, sim) => {
       if (f > 0 && f < 1) o.matrix.premultiply(new THREE.Matrix4().makeTranslation(V(0, 1, 0).transformDirection(o.parent.matrixWorld.clone().invert()).multiplyScalar(420 * (1 - f) ** 2)));
     });
     teileStellen(m, z); s.stellen(z); const bild = e.id === 'haufen' ? Math.floor(e.s * 30) : -1; simStellen(bild); fingerStellen(bild);
-    const zeigt = e.id === 'einbau'; loeschen.visible = zeigt;
-    bauteile.forEach((o) => { const g = geraet.has(o.userData.i); o.material = zeigt && !g ? blass(o.userData.farbe) : s.mat(o.userData.farbe); o.renderOrder = zeigt && g ? 10 : 0; });
+    const zeigt = e.id === 'einbau'; einbauZeigen(zeigt);
     nummern.forEach((o, i) => { const f = zeigt ? weich((e.s - EINBAU_AB(i)) / 0.3) : 0; o.visible = f > 0; o.material.opacity = f; });
     fachnummern.forEach((o) => { o.visible = e.id === 'schachteln' || e.id === 'alles'; });
     hoehen.forEach((o, i) => { o.visible = e.id === 'haufen' && e.s > 0.6 + i * 0.5; });

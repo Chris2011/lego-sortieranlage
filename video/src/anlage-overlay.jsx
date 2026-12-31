@@ -1,7 +1,8 @@
 import React from 'react';
 import {AbsoluteFill, OffthreadVideo, staticFile, useCurrentFrame} from 'remotion';
 import {weich} from './szene.js';
-import {FPS, EINSTELLUNGEN, einstellung} from './anlage-film.js';
+import {einstellungIn} from './film-bausteine.js';
+import {FPS, EINSTELLUNGEN} from './anlage-film.js';
 import EINBAU from './einbau.json';
 
 const TINTE = '#1d2226';
@@ -39,12 +40,12 @@ const karte = {position: 'absolute', background: '#fffaf0', borderRadius: 18, bo
 
 const Zahl = ({n, g}) => <b style={{width: g, height: g, borderRadius: g, background: '#0a56b8', color: '#fffaf0', fontSize: g * 0.58, display: 'grid', placeItems: 'center', flex: 'none'}}>{n}</b>;
 
-export const Anlage = ({sprache, lego}) => {
+export const overlay = ({TEXTE, EINSTELLUNGEN, EINBAU, datei}) => ({sprache, lego}) => { const einstellung = einstellungIn(EINSTELLUNGEN);
   const t = useCurrentFrame() / FPS, e = einstellung(t), T = TEXTE[sprache], len = e.bis - e.von;
   const sicht = weich(e.s / 0.4) * weich((len - e.s) / 0.35), eintrag = T[e.id];
   const blende = Math.max(0, 1 - Math.min(...EINSTELLUNGEN.slice(1).map((x) => Math.abs(t - x.von))) / 0.17);
   return <AbsoluteFill style={{background: '#f3ead9', fontFamily: '"Segoe UI Variable Display","Segoe UI",Arial,sans-serif', color: TINTE}}>
-    <OffthreadVideo src={staticFile('film3d-anlage.mp4')} muted />
+    <OffthreadVideo src={staticFile(datei)} muted />
     <AbsoluteFill style={{background: '#f3ead9', opacity: blende * 0.9}} />
     {!['technik', 'einbau', 'schachteln'].includes(e.id) && <div style={{...karte, left: 70, bottom: 70, maxWidth: 820, padding: '26px 38px 30px', opacity: sicht, transform: `translateY(${(1 - weich(e.s / 0.4)) * 18}px)`}}>
       <div style={{fontSize: e.id === 'titel' ? 84 : 60, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', whiteSpace: 'pre'}}>{eintrag[0].replace('{LEGO}', lego)}</div>
@@ -70,6 +71,7 @@ export const Anlage = ({sprache, lego}) => {
       {[...T.regeln, T.ruecklauf.split(':')[0]].map((r, i) => <div key={r} style={{display: 'flex', gap: 16, alignItems: 'center', fontSize: 30, height: 48}}><Zahl n={i + 1} g={36} />{r}</div>)}
       {e.id === 'alles' && <div style={{fontSize: 26, marginTop: 10, lineHeight: 1.3}}>{T.schalter}</div>}
     </div>}
-    <div style={{position: 'absolute', right: 40, bottom: 26, fontSize: 24, opacity: 0.75}}>{e.id === 'haufen' ? T.physik : T.hinweis}</div>
+    <div style={{position: 'absolute', right: 40, bottom: 26, fontSize: 24, opacity: 0.75}}>{e.physik || e.id === 'haufen' ? T.physik : T.hinweis}</div>
   </AbsoluteFill>;
 };
+export const Anlage = overlay({TEXTE, EINSTELLUNGEN, EINBAU, datei: 'film3d-anlage.mp4'});

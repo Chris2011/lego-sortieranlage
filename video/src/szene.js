@@ -31,6 +31,7 @@ export const bauen = ({daten, zahlen}, {breite, hoehe, anleitung = false}) => {
   sonne.shadow.mapSize.set(4096, 4096); sonne.shadow.bias = -0.0012; sonne.shadow.normalBias = 2.5; sonne.shadow.radius = 4;
   Object.assign(sonne.shadow.camera, {left: -700, right: 700, top: 700, bottom: -700, near: 100, far: 3000});
   if (N) { sonne.position.set(900, 2200, 900); sonne.target.position.set(200, 200, -350); Object.assign(sonne.shadow.camera, {left: -1300, right: 1300, top: 1300, bottom: -1300, far: 5000}); }
+  if (N?.turm) { sonne.position.set(1500, 3400, 1700); sonne.target.position.set(0, 700, 0); Object.assign(sonne.shadow.camera, {left: -1700, right: 1700, top: 1700, bottom: -1700, far: 8000}); }
   scene.add(sonne, sonne.target);
   const kamera = new THREE.PerspectiveCamera(28, breite / hoehe, 20, N ? 16000 : 9000);
   if (!anleitung) {
@@ -80,7 +81,9 @@ export const bauen = ({daten, zahlen}, {breite, hoehe, anleitung = false}) => {
     o.matrixAutoUpdate = false; o.matrix.copy(inv.multiply(welt)); o.userData = {...t, i, heim: o.matrix.clone()};
     eltern.add(o); return o;
   });
-  const stellen = ({p = N.neutral, k = 0, h = 0, w = 0, a = 0, band1 = 0, band2 = 0}) => { // band1/2 = Weg der Bänder in LDU
+  const stellen = N.turm ? ({dreh = 0, band1 = 0, band2 = 0}) => { // dreh = Stellung der Rutsche in Grad
+    knoten.t1.rotation.y = dreh * Math.PI / 180; knoten.w1.rotation.z = knoten.w2.rotation.z = -band1 / 23; knoten.w3.rotation.z = knoten.w4.rotation.z = -band2 / 23; knoten.z2.rotation.z = band1 / 23; knoten.z4.rotation.z = band2 / 115;
+  } : ({p = N.neutral, k = 0, h = 0, w = 0, a = 0, band1 = 0, band2 = 0}) => { // band1/2 = Weg der Bänder in LDU
     const m = kette(N, p, k, h, w, a); GRUPPEN.forEach((g) => { knoten[g].matrix.copy(m[g]); knoten[g].matrixWorldNeedsUpdate = true; });
     knoten.w1.rotation.z = knoten.w2.rotation.z = -band1 / 23; knoten.w3.rotation.z = knoten.w4.rotation.z = -band2 / 23; knoten.z2.rotation.z = band1 * 3 / 23; knoten.z4.rotation.z = band2 / 23;
   };
