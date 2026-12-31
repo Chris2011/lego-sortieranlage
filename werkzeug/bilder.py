@@ -58,16 +58,19 @@ BILDER = {
     "bohrer": p("M20 22 H78 V46 H46 L40 76 H20 L26 46 H20 Z", K, 1.6, "#2f6fb0") + r(78, 27, 12, 14, "#444") + p("M90 34 H114", "#8a9196", 4) + r(44, 48, 5, 8, "#222"),
     "pc": r(28, 14, 64, 42, "#2b2f33", 3) + r(32, 18, 56, 34, "#dcebf7", 1) + t(60, 39, "USB", 11) + p("M16 68 L28 56 H92 L104 68 Z", K, 1.6, "#c9cdd0"),
 }
-EN = {"15-polig, 50 cm": "15 pins, 50 cm", "Daten, nicht nur Laden": "data, not charge-only", "3-polig": "3 pins", "6 mm und 2 mm dick": "6 mm and 2 mm thick", "2 mm dick": "2 mm thick", "Textil": "fabric"}
+BILDER["netzteil4"] = BILDER["netzteil"].replace("10 A", "4 A"); BILDER["kamkabel100"] = BILDER["kamkabel"].replace("50 cm", "100 cm")
+EN = {"15-polig, 100 cm": "15 pins, 100 cm", "15-polig, 50 cm": "15 pins, 50 cm", "Daten, nicht nur Laden": "data, not charge-only", "3-polig": "3 pins", "6 mm und 2 mm dick": "6 mm and 2 mm thick", "2 mm dick": "2 mm thick", "Textil": "fabric"}
 def bild(k, w, l=0):
     b = BILDER[k]
     for a, n in EN.items() if l else (): b = b.replace(f">{a}<", f">{n}<")
     return f'<svg class="bi" viewBox="0 0 120 92" style="width:{w}mm;height:{w * .767:.1f}mm">{b}</svg>'
 
-def anschluss(l):
+def anschluss(l, turm=False):
     """Pi und ESP32 mit markierten Anschlüssen, darunter der Weg des Stroms."""
     u = [("Raspberry Pi 4, von oben (am PC: Kamera und ESP32 an USB)", "Kamerakabel, Kontakte weg von der USB-Seite", "Strom für den Pi", "Netzwerk (frei)", "USB zum ESP32", "Schalter", "Taster", "Speicherkarte: unten", "ESP32, Aufdruck auf der Platine zählt", "USB zum Rechner", "Der Weg des Stroms", ("Netzteil", "Buchse", "Sicherung", "Verteiler", "Servo"), "Schulter Ellbogen Heben Handgelenk Greifer Zuführband Sortierband".split(), "GND vom Verteiler", ("braun = GND", "rot = +5 V", "orange = Signal vom ESP32")),
          ("Raspberry Pi 4, from above (with a PC: camera and ESP32 on USB)", "camera cable, contacts away from the USB side", "power for the Pi", "network (unused)", "USB to the ESP32", "switch", "button", "memory card: below", "ESP32, go by the print on the board", "USB to the computer", "The path of the power", ("Supply", "Socket", "Fuse", "Terminals", "Servo"), ["shoulder", "elbow", "lift", "wrist", "grip", "feeder belt", "sorting belt"], "GND from the terminals", ("brown = GND", "red = +5 V", "orange = signal from the ESP32"))][l]
+    u = list(u); gpio, weg = ("18", "19", "25", "26", "27", "32", "33"), ("netzteil", "buchse", "sicherung", "verteiler", "geek_grau")
+    if turm: u[11] = [n for i, n in enumerate(u[11]) if i != 2]; u[12] = [("Drehrutsche", "Band 1", "Band 2"), ("rotating chute", "belt 1", "belt 2")][l]; gpio, weg = ("18", "32", "33"), ("netzteil4", "buchse", "verteiler", "geek_grau")
     o = [t(20, 24, u[0], 16, a="start"), r(60, 95, 420, 270, "#2e7d46", 12), r(95, 103, 262, 34, "#222")]
     for n in range(1, 41):
         x = 105 + 12.7 * ((n - 1) // 2); y = 128 if n % 2 else 112
@@ -76,11 +79,11 @@ def anschluss(l):
     o += [r(425, 105, 75, 62, "#d5d8da"), t(508, 140, u[3], 12, a="start"), r(425, 185, 75, 62, "#3568b0"), r(425, 265, 75, 62, "#d5d8da"), t(508, 220, u[4], 14, BLAU, "start", 700)]
     o += [r(80, 345, 42, 28, "#c9cdd0"), p("M101 373 V400", ROT, 5), t(101, 418, "USB-C: " + u[2], 13, ROT), r(150, 347, 30, 24, "#c9cdd0"), r(205, 347, 30, 24, "#c9cdd0"), r(262, 262, 16, 100, "#f4f4f4"), p("M270 362 V432", "#4a90d9", 14), t(290, 440, u[1], 13, "#2468a8", "start"), r(320, 230, 70, 66, "#c9cdd0"), t(66, 330, u[7], 11, "#fff", "start")]
     y0 = 480; o += [t(20, y0, u[8], 16, a="start"), r(200, y0 + 20, 300, 236, "#222", 8), r(330, y0 + 70, 110, 120, "#c9cdd0"), t(385, y0 + 135, "ESP32", 16), r(485, y0 + 110, 34, 40, "#d5d8da"), t(528, y0 + 135, u[9], 14, BLAU, "start", 700)]
-    for i, (g, n) in enumerate(zip(("18", "19", "25", "26", "27", "32", "33", "22", "23"), (*u[12], u[5], u[6]))):
+    for i, (g, n) in enumerate(zip((*gpio, "22", "23"), (*u[12], u[5], u[6]))):
         y = y0 + 38 + 22 * i; o += [c(216, y, 6, "#fff", SIG, 3), t(230, y + 5, f"GPIO {g}", 12, "#fff", "start"), p(f"M210 {y} H180", SIG, 2.5), t(172, y + 5, n, 13, a="end")]
-    y = y0 + 38 + 22 * 9; o += [c(216, y, 6, "#fff", "#999", 3), t(230, y + 5, "GND", 12, "#fff", "start"), p(f"M208 {y} H180", K, 2.5), t(172, y + 5, u[13], 13, a="end")]
+    y = y0 + 38 + 22 * (len(gpio) + 2); o += [c(216, y, 6, "#fff", "#999", 3), t(230, y + 5, "GND", 12, "#fff", "start"), p(f"M208 {y} H180", K, 2.5), t(172, y + 5, u[13], 13, a="end")]
     y1 = 760; o.append(t(20, y1, u[10], 16, a="start"))
-    for i, (b, n) in enumerate(zip(("netzteil", "buchse", "sicherung", "verteiler", "geek_grau"), u[11])):
-        x = 10 + 140 * i; o += [f'<g transform="translate({x} {y1 + 14})">{BILDER[b]}</g>', t(x + 60, y1 + 122, n, 14)] + ([p(f"M{x + 121} {y1 + 60} h14 m-5 -5 l5 5 l-5 5", ROT, 3)] if i < 4 else [])
+    for i, (b, n) in enumerate(zip(weg, u[11])):
+        x = 10 + 140 * i; o += [f'<g transform="translate({x} {y1 + 14})">{BILDER[b]}</g>', t(x + 60, y1 + 122, n, 14)] + ([p(f"M{x + 121} {y1 + 60} h14 m-5 -5 l5 5 l-5 5", ROT, 3)] if i < len(weg) - 1 else [])
     o += [t(20 + 215 * i, y1 + 148, s, 13, f, "start") for i, (s, f) in enumerate(zip(u[14], (BRAUN, ROT, SIG)))]
     return f'<svg viewBox="0 0 720 920" style="display:block;margin:auto;width:auto;height:222mm">{"".join(o)}</svg>'

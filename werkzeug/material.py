@@ -1,5 +1,7 @@
 """Alle Kaufteile außer LEGO, eine Liste für Kaufliste und Anleitung.
 Zeile: Bild, Menge, (Name, Hinweis) deutsch, (Name, Hinweis) englisch, Quelle, Preis der Zeile, geprüft?  Ungeprüfte Preise sind grobe Schätzungen."""
+import sys
+TURM = "turm" in sys.argv[1:]                          # Sortierturm statt Anlage mit Arm
 def L(url, text): return f'<a href="{url}">{text}</a>'
 ALI, BABA, BERRY = "https://de.aliexpress.com/item/", "https://www.alibaba.com/product-detail/", "https://www.berrybase.de/"
 E, B, DA = "Elektronikhandel", "Baumarkt", "vorhanden"
@@ -47,5 +49,22 @@ WERKZEUG = [
     ("schere", 1, ("Schere oder Cutter", "Stoff, Gummi, Karton"), ("Scissors or cutter", "fabric, rubber, cardboard"), DA + "?", 0, False),
     ("lineal", 1, ("Lineal, Winkel, Stift", "Gurte müssen rechtwinklig sein"), ("Ruler, set square, pen", "belts must be square"), DA + "?", 0, False),
     ("pc", 1, ("Computer mit USB", "Programm auf ESP32 und Speicherkarte bringen"), ("Computer with USB", "loads the ESP32 and the memory card"), DA, 0, False)]
+if TURM:                                               # nur, was anders ist: 3 statt 7 Servos, kein Ballast, kleineres Netzteil
+    alt = {z[0]: z for z in MOTOREN + ELEKTRO + MATERIAL}
+    neu = {"pi": ("pi", 1, ("Raspberry Pi 4 <b>oder</b> PC mit Linux", "auch Pi 5, Laptop oder Mini-PC. Ein Pi 3 ist hier wohl zu langsam"), ("Raspberry Pi 4 <b>or</b> PC with Linux", "also Pi 5, laptop or mini PC. A Pi 3 is probably too slow here"), DA, 0, True),
+        "esp32": ("esp32", 1, ("ESP32 DevKit (WROOM)", "steuert die drei Servos"), ("ESP32 DevKit (WROOM)", "drives the three servos"), DA, 0, True),
+        "kamkabel": ("kamkabel100", 1, ("Kamerakabel <b>100 cm</b>, 15-polig auf 15-polig", "nur mit Pi-Kamera, für Pi 3 und 4. Ein Pi 5 braucht „Standard – Mini“"), ("Camera cable <b>100 cm</b>, 15 to 15 pins", "Pi camera only, for Pi 3 and 4. A Pi 5 needs “Standard – Mini”"), "BerryBase, " + E, 5, False),
+        "netzteil": ("netzteil4", 1, ("Tischnetzteil 5 V / 4 A, geschlossen", "Stecker 5,5 × 2,1 oder 2,5 mm, mit Schutz gegen Überlast und Kurzschluss"), ("Enclosed desktop supply 5 V / 4 A", "plug 5.5 × 2.1 or 2.5 mm, with overload and short-circuit protection"), E, 15, False),
+        "buchse": ("buchse", 1, ("Buchse mit Schraubklemmen", "Größe passend zum Stecker des Netzteils, ab 4 A"), ("Socket with screw terminals", "size to match the plug of the supply, 4 A or more"), E, 3, False),
+        "verteiler": ("verteiler", 1, ("Verteiler mit Schraubklemmen, ab 5 A", "je 6 Anschlüsse für +5 V und GND"), ("Screw terminal block, 5 A or more", "6 terminals each for +5 V and GND"), E, 5, False),
+        "verlaengerung": ("verlaengerung", 3, ("Servo-Verlängerung 60 cm", "3-polig"), ("Servo extension lead 60 cm", "3 pins"), "Modellbau", 6, False),
+        "litze": ("litze", "je 2 m", ("Litze rot und schwarz, 0,75 mm²", "Hauptleitung und LED-Leiste oben am Mast"), ("Stranded wire, red and black, 0.75 mm²", "2 m each: main wires and the LED bar on the mast"), B + ", " + E, 6, False)}
+    MOTOREN = [("geek_grau", 1, ("Geekservo klein, <b>270°</b>, grau", "Drehrutsche. 40 × 16 × 34 mm, nicht der 2-kg-Servo. 2 kaufen, 1 Ersatz"), ("Small Geekservo, <b>270°</b>, grey", "rotating chute. 40 × 16 × 34 mm, not the 2 kg servo. Buy 2, 1 spare"), alt["geek_grau"][4], 6, False), alt["geek_dauer"]]
+    ELEKTRO = [neu.get(z[0], z) for z in ELEKTRO if z[0] != "sicherung"]
+    MATERIAL = [("stoff", 1, ("Glatter Stoff, <b>Magenta</b>, 1 mm", "mindestens 85 × 50 cm. Zwei Gurte: 236 × 780 und 236 × 410 mm"), ("Smooth fabric, <b>magenta</b>, 1 mm", "at least 85 × 50 cm. Two belts: 236 × 780 and 236 × 410 mm"), "Stoffladen", 15, False),
+        ("kiste", 6, ("Schachtel 128 × 100 mm, <b>50 mm hoch</b>", "offen, nicht höher. 5 Sorten und Rücklauf"), ("Box 128 × 100 mm, <b>50 mm high</b>", "open, no higher. 5 categories and returns"), "Karton, selbst zuschneiden", 0, False),
+        ("gewebeband", 1, ("Gewebeband", "Walzen straff umwickeln"), ("Cloth tape", "wrap the rollers tightly"), B, 4, False),
+        ("doppelband", 1, ("Doppelseitiges Klebeband, stark", "Kamera, Platinen, Beine und Schachteln"), ("Strong double-sided tape", "camera, boards, legs and boxes"), B, 4, False),
+        ("kleber", 1, ("Textilkleber", "Gurte stumpf verkleben"), ("Fabric glue", "butt-join the belts"), B + ", Bastelladen", 5, False)]
 def teil(liste): return sum(z[5] for z in liste)
 KAUF = teil(MOTOREN) + teil(ELEKTRO) + teil(MATERIAL)
