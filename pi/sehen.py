@@ -45,7 +45,7 @@ def kalibrieren(bild, ton):
     soll = [(math.copysign(64, np.dot(e - mitte, laengs)), math.copysign(24, np.dot(e - mitte, quer))) for e in ecken]
     ziel = np.array([((x + FELD[0] / 2) * PX, (z + FELD[1] / 2) * PX) for x, z in soll], "f4")
     return cv2.getPerspectiveTransform(ecken.astype("f4"), ziel)
-def entzerren(bild, H): return cv2.warpPerspective(bild, H, (FELD[0] * PX, FELD[1] * PX), flags=cv2.INTER_AREA)
+def entzerren(bild, H, feld=FELD): return cv2.warpPerspective(bild, H, (feld[0] * PX, feld[1] * PX), flags=cv2.INTER_AREA)
 
 def farbname(bgr):
     h, s, v = map(int, cv2.cvtColor(np.uint8([[bgr]]), cv2.COLOR_BGR2HSV)[0, 0])
@@ -53,9 +53,10 @@ def farbname(bgr):
     if s < 60: return "weiss" if v > 185 else "grau"
     for grenze, name in ((6, "rot"), (18, "orange"), (36, "gelb"), (88, "gruen"), (128, "blau"), (150, "violett"), (180, "rot")):
         if h <= grenze: return name
-def finden(eben, ton):
-    """Alle Teile im entzerrten Bild und die Maske."""
+def finden(eben, ton, feld=FELD, gurt=None):
+    """Alle Teile im entzerrten Bild und die Maske. gurt: 255, wo der leere Gurt zu sehen ist (nur Sortierturm)."""
     m = maske(eben, ton); aus = []
+    if gurt is not None: m &= gurt
     for c in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
         fl = cv2.contourArea(c) / PX ** 2
         if fl < 15: continue
@@ -75,7 +76,7 @@ def finden(eben, ton):
         _, zu, mitten = cv2.kmeans(stich, 2, None, (3, 12, .5), 2, cv2.KMEANS_PP_CENTERS)
         gemischt = np.linalg.norm(mitten[0] - mitten[1]) > 30 and .12 < zu.mean() < .88
         med = np.median(bgr, axis=0)
-        aus.append(Teil(cx / PX - FELD[0] / 2, cy / PX - FELD[1] / 2, b / PX, h / PX, w % 180, form, farbname(med), bool(gemischt), bool(rand), c))
+        aus.append(Teil(cx / PX - feld[0] / 2, cy / PX - feld[1] / 2, b / PX, h / PX, w % 180, form, farbname(med), bool(gemischt), bool(rand), c))
     return aus, m
 
 def griff(t, m):
