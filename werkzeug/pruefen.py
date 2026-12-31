@@ -1,12 +1,14 @@
-"""Prüft das Modell der Sortieranlage: Überschneidungen, Noppenverbund, freie Bewegung, Kräfte. Aufruf: python pruefen.py"""
+"""Prüft das Modell der Sortieranlage: Überschneidungen, Noppenverbund, freie Bewegung, Kräfte. Aufruf: python pruefen.py [turm]"""
 import functools, math, sys, collections
 import numpy as np, fcl
 import modell as M, ldraw as L
-import anlage as A
+TURM = sys.argv[1:] == ["turm"]
+if TURM: import turm as A
+else: import anlage as A
 fehler = []
 P = M.teile
 RUND = {"2780","3705","3707","3737","44294","59443","32123a","3713","57520","6589","geekservo","32316","32526","32524","57518","3941","sensor","esp32","3709b","2654","3647","3648b","3706","41239","40490","32525","32523","32140","32556","32063"}
-RUND |= {"3708","4519","32062","94925","18938","18939","32278","64781","11478"} | set(M.eigen)
+RUND |= {"3708","4519","32062","94925","3649","18938","18939","32278","64781","11478"} | set(M.eigen)
 VERBINDER = {"2780","3705","3707","3737","44294","3706","32556","3708","32062","4519"}
 def lokal(nr):
     if nr in M.eigen: p = M.eigen[nr][0].reshape(-1, 3); return p.min(0), p.max(0)
@@ -18,6 +20,9 @@ def welt(p, m): return p @ m[:3, :3].T + m[:3, 3]
 for t in P:
     a, b = lokal(t["nr"]); e = np.array([[(a, b)[i][0], (a, b)[j][1], (a, b)[k][2]] for i in (0,1) for j in (0,1) for k in (0,1)])
     w = welt(e, t["m"]); t["a"], t["b"] = w.min(0), w.max(0)
+def schraeg(t): return np.abs(t["m"][:3, :3]).max(0).min() < .999            # verdreht eingebaut: der achsparallele Kasten wäre zu groß
+def quader(t):
+    a, b = lokal(t["nr"]); d = np.maximum(b - a - 1, .1); m = t["m"] @ M.T(*((a + b) / 2)); return fcl.CollisionObject(fcl.Box(*d), fcl.Transform(m[:3, :3].copy(), m[:3, 3].copy()))
 # 1. Kästen der festen Steine
 S = [t for t in P if t["nr"] not in RUND - {"3709b", "geekservo"}]
 SA, SB = np.array([t["a"] for t in S]), np.array([t["b"] for t in S])
@@ -25,6 +30,7 @@ for i, s in enumerate(S):
     for j in np.flatnonzero((np.minimum(s["b"], SB) - np.maximum(s["a"], SA) > 1).all(1)):
         if j <= i: continue
         t = S[j]
+        if (schraeg(s) or schraeg(t)) and not fcl.collide(quader(s), quader(t), fcl.CollisionRequest(), fcl.CollisionResult()): continue
         o = np.minimum(s["b"], t["b"]) - np.maximum(s["a"], t["a"])
         if (o > 1).all() and "geekservo" not in (s["nr"], t["nr"]) and not {s["nr"], t["nr"]} & {"3039", "3038"}: fehler.append(f"Überschneidung {text(s)} / {text(t)} {o.round(1)}")
 # 2. Noppenverbund (auch in Rutsche und Schachteln) + Pins/Achsen
@@ -59,7 +65,7 @@ for i, t in enumerate(P):   # Verbinder: alles, was der Pin/die Achse durchdring
         if not n: fehler.append("Verbinder ohne Teil: " + text(t))
 gr = collections.defaultdict(list)
 for i, t in enumerate(P):
-    if t["gruppe"] not in ("band",) and t["nr"] not in ("sensor", "esp32", "59443", "32123a", "6589", "57520", "3713", "3647", *(set(M.eigen) | {"94925", "3648b"})) and t["gruppe"] != "finger": gr[finde(i)].append(i)
+    if t["gruppe"] not in ("band",) and t["nr"] not in ("sensor", "esp32", "59443", "32123a", "6589", "57520", "3713", "3647", *(set(M.eigen) | {"94925", "3648b", "3649"})) and t["gruppe"] != "finger": gr[finde(i)].append(i)
 print("Baugruppen (Teile):", sorted((len(g) for g in gr.values()), reverse=True))
 keil = lambda i: P[i]["nr"] in ("2456", "32063") and abs(P[i]["m"][1, 1]) < .1       # lose Keile neben dem Servo, sitzen zwischen Wand und Servo
 for g in gr.values():
@@ -83,5 +89,13 @@ for t in P:
         if q["nr"] not in ("18938", "18939", "m3x35") and treffer(o, obj(q)): fehler.append(f"Servo steckt in {text(q)}")
     d = [fcl.distance(o, obj(q), fcl.DistanceRequest(), fcl.DistanceResult()) * .4 for q in nah if q["nr"] == "32063"]
     print("Servo:", len(nah), "Nachbarn, Luft zu den Keilen mm:", sorted({round(v, 2) for v in d}))
-import pruefen_anlage; pruefen_anlage.los(P, obj, treffer, fehler, text)
+# Walzen und Zahnräder der Bänder drehen sich an Ort und Stelle: nichts darf hineinragen (Zahnräder kämmen, Achsen und Buchsen sitzen in Lagern)
+SATT = {"3941", "3708", "32123a", *M.LOCH.values(), "gurt1", "gurt2", "gurt3", "geekservo", "3647", "3648b", "3649", "94925"}
+for t in P:
+    if t["gruppe"] not in ("w1", "w2", "w3", "w4", "w5", "w6", "z2", "z4", "z6") or t["nr"] in ("3708", "32123a"): continue
+    for q in P:
+        if q is not t and q["nr"] not in SATT and (q["a"] < t["b"]).all() and (q["b"] > t["a"]).all() and treffer(obj(t), obj(q)): fehler.append(f"Dreht nicht frei: {text(t)} / {text(q)}")
+if TURM: import pruefen_turm as weiter
+else: import pruefen_anlage as weiter
+weiter.los(P, obj, treffer, fehler, text)
 print(len(P), "Teile;", len(fehler), "Fehler"); print("\n".join(fehler[:45])); sys.exit(bool(fehler))
