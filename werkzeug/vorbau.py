@@ -1,8 +1,8 @@
-"""Gemeinsamer Vorbau beider Anlagen: Trichter, Schlitztreppe, Zuführband und zweites Band. Benutzt von anlage.py (Arm) und turm.py (Sortierturm).
+"""Gemeinsamer Vorbau beider Anlagen: Trichter, Schlitztreppe, Zuführband und bei der Arm-Anlage das zweite Band. Benutzt von anlage.py (Arm) und turm.py (Sortierturm).
 Koordinaten: x = Laufrichtung der Bänder, y nach oben, z quer. Einheit LDU (20 = 1 Noppe, 8 = 1 Platte, 1 LDU = 0,4 mm).
-M.VARIANTE = "arm" oder "turm" vor dem Import setzen. Beim Turm steht der Vorbau erhöht (M.basis) und Band 2 ist halb so lang.
+M.VARIANTE = "arm" oder "turm" vor dem Import setzen. Beim Turm steht der Vorbau erhöht (M.basis) und hat nur das Zuführband, danach kommt die Rüttelrinne.
 """
-import collections, math
+import collections, math, re
 import numpy as np
 import modell as M
 from modell import T, Ry, Rx, Rz, setz, teil, reihe, STEIN, PLATTE, LOCH, WEISS, SCHWARZ, ROT, BLAU, GELB, GRUEN, HELL, DUNKEL, ORANGE, AZUR
@@ -12,9 +12,10 @@ je = lambda arm, turm: turm if TURM else arm           # was sich zwischen beide
 MAGENTA, KARTON, METALL = 26, 19, 80
 X, Y, Z = np.eye(3)
 
-BAU = {"Rahmen": "Frame", "Band": "Belt", "Turm": "Tower", "Oberarm": "Upper arm", "Unterarm": "Forearm", "Greifer": "Gripper", "Kamera": "Camera", "Aufbau": "Set-up", "Gestell": "Frame legs", "Rutsche": "Chute", "Sammeltrichter": "Funnel"}
+BAU = {"Rahmen": "Frame", "Band": "Belt", "Turm": "Tower", "Oberarm": "Upper arm", "Unterarm": "Forearm", "Greifer": "Gripper", "Kamera": "Camera", "Aufbau": "Set-up", "Gestell": "Frame legs", "Rutsche": "Chute", "Rinne": "Trough"}
 def schritt(de, text, en, text_en, bau, **bild):
     """bild: az/el = Blickrichtung, nur = gezeigte Baugruppen, allein = nur Teile dieses Schritts."""
+    if TURM: de, text, en, text_en = (re.sub(r"(?<!keinen )Trichter", "Kasten", t).replace("Hopper", "Bin").replace("hopper", "bin") for t in (de, text, en, text_en))      # senkrechte Wände: beim Turm ein Kasten
     bild = dict(dict(az=35, el=32, nur=None if bau == "Aufbau" else ["Rahmen", "Band"] if bau in ("Rahmen", "Band") else [bau]), **bild)
     schritte.append(dict(titel=de, text=text, bau=bau, mal=1, bild=bild, en=dict(titel=en, text=text_en, bau=BAU[bau])))
 def achsen(x, y, ort):
@@ -32,7 +33,7 @@ def rad(nr, farbe, ort, richtung, gruppe, dreh=0):
 
 # ===================================================================== HAUPTMASSE
 YR1, YR2 = 294, 174                                   # Walzenachsen Zuführband / Sortierband
-ZUF, SOR = (-840, 60), (20, je(940, 460))                      # x der Walzen
+ZUF, SOR = (-840, 60), (20, 940)                      # x der Walzen
 WR = 22                                               # Walze + Gurt
 BANDHOEHE = YR2 + WR + 2                              # Gurt liegt auf den Noppen des Betts
 XA, ZA = 560, -660                                    # Schulterachse
@@ -86,31 +87,28 @@ def ohne(a, b, luecken):
     out = []
     for p, q in sorted(luecken): out.append((a, p)); a = q
     return [(p, q) for p, q in out + [(a, b)] if q > p]
-E2 = SOR[1]                                           # Ende von Band 2; beim Turm laufen die Wände bis hinter den Sammeltrichter weiter
-A0, A1 = -880, je(960, 720)
-N2 = je(7, 3)
-T2 = [80] + [60 + 120 * i for i in range(1, N2)] + [E2 - 60]; T1 = [-780] + [-800 + 120 * i for i in range(1, 7)] + [20]
+A0, A1, E1 = -880, je(960, 100), je(160, 100)           # Wände: Anfang, Ende unten, Ende auf Höhe des Zuführbands
+T2 = [80] + [60 + 120 * i for i in range(1, 7)] + [880]; T1 = [-780] + [-800 + 120 * i for i in range(1, 7)] + [20]
 def anker(y, xs):
     for x in xs:
         for z in (-160, 160): setz("4282", HELL, x, y + 8, z, 90)
 def bett(y, x0, n):
     for i in range(n):                                # die mittlere Platte überbrückt den Stoß der Queranker
         for z in (-200, 0, 200): setz("3033", DUNKEL, x0 + 60 + 120 * i, y + 8, z, 90)
-VS, VZ = je(880, 380), 0                                       # Mitte der Servokonsolen Sortier- / Zuführband
-U0 = je(0, 4)                                         # erste Steinlage; der Turm lässt die unteren vier weg
+VS, VZ = 880, 0                                       # Mitte der Servokonsolen Sortier- / Zuführband
 def wandschritt(n, text="Fugen versetzt zur Lage darunter setzen.", en="Offset the joints from the layer below."):
     schritt(f"Rahmen: Wände, Lage {n}", text, f"Frame: walls, layer {n}", en, "Rahmen")
 if TURM:
-    LEISTEN, KRAGEN = [-580, -540, 180, 220], [VZ - 60, VZ + 60, VS - 60, VS + 60]
-    schritt("Aufsatz: Querleisten", "Ab hier entsteht oben auf den Beinen der Aufsatz mit Trichter und Bändern. Vier Querleisten, je zwei Platten 2×16 und in der Mitte eine Platte 2×12, auf die Beine drücken. Über jeden Stoß eine Platte 4×8. Dann zwei gleiche Seitenwände, 80 Noppen lang, innen 30 Noppen Abstand: eine Lage Platten 1 breit, darauf zwei Lagen Steine, Fugen immer versetzt. Am leichtesten geht es, wenn die Wände auf dem Tisch entstehen und als Ganzes auf Leisten und Trichter gedrückt werden. Vier Platten 2×6 ragen nach außen: Sie tragen später die beiden Servokonsolen.",
-            "Upper part: cross bars", "From here on, the upper part with hopper and belts is built on top of the legs. Press four cross bars onto the legs, each two 2×16 plates with a 2×12 plate in the middle. Cover each joint with a 4×8 plate. Then two identical side walls, 80 studs long, 30 studs apart on the inside: one layer of 1-wide plates, then two layers of bricks, joints always offset. It is easiest to build the walls on the table and press them onto the bars and the funnel in one piece. Four 2×6 plates stick out: they will carry the two servo brackets.", "Rahmen", el=50)
+    LEISTEN, KRAGEN = [-580, -540, -60, -20], [60]
+    schritt("Aufsatz: Querleisten", "Ab hier entsteht oben auf den Beinen der Aufsatz mit Trichter und Band. Vier Querleisten, je zwei Platten 2×16 und in der Mitte eine Platte 2×12, auf die Querträger drücken. Über jeden Stoß eine Platte 4×8. Dann zwei gleiche Seitenwände, 49 Noppen lang, innen 30 Noppen Abstand: eine Lage Platten 1 breit, darauf eine Lage Steine, Fugen versetzt. Eine Platte 2×6 ragt nach außen: Sie trägt mit der Querleiste daneben die Servokonsole.",
+            "Upper part: cross bars", "From here on, the upper part with hopper and belt is built on top of the legs. Press four cross bars onto the cross beams, each two 2×16 plates with a 2×12 plate in the middle. Cover each joint with a 4×8 plate. Then two identical side walls, 49 studs long, 30 studs apart on the inside: one layer of 1-wide plates, then one layer of bricks, joints offset. One 2×6 plate sticks out: together with the cross bar next to it, it carries the servo bracket.", "Rahmen", el=50)
     for x in LEISTEN:
-        for z in (-280, 280): setz("4282", HELL, x, 104, z, 90)
-        setz("2445", HELL, x, 104, 0, 90)
-    for x in (-560, 200):
-        for z in (-120, 120): setz("3035", HELL, x, 112, z, 90)
-    for x in KRAGEN: setz("3795", DUNKEL, x, 104, 360, 90)
-    for s in (-1, 1): wand(s, 96, 8, ohne(A0, A1, [(x - 20, x + 20) for x in LEISTEN + KRAGEN * (s > 0)]))
+        for z in (-280, 280): setz("4282", HELL, x, 232, z, 90)
+        setz("2445", HELL, x, 232, 0, 90)
+    for x in (-560, -40):
+        for z in (-120, 120): setz("3035", HELL, x, 240, z, 90)
+    for x in KRAGEN: setz("3795", DUNKEL, x, 232, 360, 90)
+    for s in (-1, 1): wand(s, 224, 8, ohne(A0, A1, [(x - 20, x + 20) for x in LEISTEN + KRAGEN * (s > 0)])); wand(s, 232, 24, [(A0, A1)])
 else:
     fuss = [-840, -560, -280, 40, 360, 680, 940]
     schritt("Rahmen: Füße", "Sieben Querriegel legen: je zwei Platten 2×16 hintereinander. Dazwischen die Wandstreifen aus Platten 1 breit. Auf einem ebenen Tisch bauen, 90 × 90 cm frei. Auf der Armseite vier weitere Platten 2×16 unter der Wand durchstecken, 7 Noppen ragen nach außen: Dort wird der Turmfuß eingehängt.",
@@ -118,17 +116,11 @@ else:
     anker(0, fuss)
     for s in (-1, 1): wand(s, 0, 8, ohne(A0, A1, [(x - 20, x + 20) for x in fuss] + [(XA - 80, XA + 80)] * (s < 0)))
     for x in (-60, -20, 20, 60): setz("4282", DUNKEL, XA + x, 8, -300, 90)      # Laschen unter der Wand für den Turmfuß
-for i in range(U0, 6, 2):
-    if not TURM:
-        wandschritt(f"{i + 1} und {i + 2}", *(("Zwei gleiche Seitenwände, 92 Noppen lang, innen 30 Noppen Abstand. Zwei Lagen Steine. Fugen immer versetzen.", "Two identical side walls, 92 studs long, 30 studs apart on the inside. Two layers of bricks. Always offset the joints.") if i == 0 else ()))
-        schritte[-1]["en"]["titel"] = f"Frame: walls, layers {i + 1} and {i + 2}"
-    for j in (i, i + 1):
-        for s in (-1, 1): wand(s, 8 + 24 * j, 24, [(A0, A1)])
-
 def konsole(xp, steine):
     for x in (-60, 60):
-        for i in range(U0, steine): setz("3003", DUNKEL, xp + x, 24 * i + je(24, 32), 380)
-        for i in je((1, 2), (2,)): setz("3022", DUNKEL, xp + x, 24 * steine + 8 * i, 380)
+        for i in range(je(steine, 0)): setz("3003", DUNKEL, xp + x, 24 * i + 24, 380)
+        for i in je((1, 2), ()): setz("3022", DUNKEL, xp + x, 24 * steine + 8 * i, 380)
+        if TURM: setz("3003", DUNKEL, xp + x, 256, 380)
     for i in (3, 4): setz("3738", DUNKEL, xp, 24 * steine + 8 * i, 380)
 def verbinder(xp, y): setz("3795", DUNKEL, xp - 60, y + 8, 360, 90)      # nur auf der Seite ohne Walze, sonst streift das Zahnrad der Walze daran
 VL = lambda xp: [(xp - 80, xp - 40)]
@@ -138,73 +130,73 @@ def gemischt(s, *zonen):
     for y, h, b, l in zonen: fug[s] = alt; wand(s, y, h, b, l); neu |= fug[s]
     fug[s] = neu
 SW = "Rahmen"
-schritt("Konsole für den Sortierband-Servo", je("Außen an der Wand gegenüber vom Arm zwei Säulen aus je fünf Steinen 2×2", "Auf zwei der vorstehenden Platten, am Ende von Band 2, zwei Säulen aus je einem Stein 2×2") + je(" und zwei Platten 2×2.", " und einer Platte 2×2.") + " Darauf zwei Lochplatten 2×8.",
-        "Bracket for the sorting belt servo", je("Outside the wall opposite the arm, two columns, each five 2×2 bricks", "On two of the protruding plates, at the end of belt 2, two columns, each one 2×2 brick") + je(" and two 2×2 plates.", " and one 2×2 plate.") + " Put two 2×8 plates with holes on top.", SW, az=28, el=26)
-konsole(VS, 5)
-schritt("Rahmen: Plattenlage", "Eine Plattenlage auf beide Wände. Eine Platte 2×6 verbindet die Servokonsole mit der Wand, auf der Seite zum Trichter hin." + je(" Zwei Platten 2×10 ragen nach außen: Dort steht später der Kameramast.", ""),
-        "Frame: plate layer", "One layer of plates on both walls. One 2×6 plate ties the servo bracket to the wall, on the side facing the hopper." + je(" Two 2×10 plates stick out: the camera mast will stand there.", ""), SW, az=28, el=34)
-wand(-1, 152, 8, [(A0, A1)]); wand(1, 152, 8, ohne(A0, A1, VL(VS) + je([(520, 600)], []))); verbinder(VS, 152)
-for x in je((540, 580), ()): setz("3832", DUNKEL, x, 160, 400, 90)
-schritt("Lager des Sortierbands", "Lochsteine für die beiden Walzen: Die Löcher liegen 1 Noppe vom Bandanfang und vom Bandende. Dazwischen drei Plattenlagen. In die oberste kommen " + je("acht", "vier") + " Queranker." + je("", " Dahinter laufen die Wände mit normalen Steinen weiter."),
-        "Sorting belt bearings", "Technic bricks for the two rollers: the holes sit 1 stud from the start and the end of the belt. Between them, three layers of plates. The top one holds " + je("eight", "four") + " cross ties." + je("", " Beyond the belt, the walls continue with normal bricks."), SW, el=40)
-for s in (-1, 1): gemischt(s, (160, 24, [(-880, 40)], [20]), (160, 24, [(E2 - 20, E2 + 20)], [E2]), (160, 24, [(E2 + 20, A1)], ()), (160, 8, [(40, E2 - 20)], ()))
-for s in (-1, 1): wand(s, 168, 8, [(40, E2 - 20)])
-for s in (-1, 1): wand(s, 176, 8, ohne(40, E2 - 20, [(x - 20, x + 20) for x in T2])); fug[s] |= {-32, 2, E2 // 20 - 1, E2 // 20 + 1}
-anker(176, T2)
 def walze(x, y, name):
     """Achsstöße liegen mitten in einem Rundstein (8 LDU versetzt), sonst knickt die Walze dort."""
     for i in range(24): teil("3941", HELL, T(x, y, -264 + 24 * i) @ Rx(90), name)
     for z in (-232, 8, 248): entlang("3708", SCHWARZ, (x, y, z), "z", name)
     for z in (-325, 325): rad("32123a", HELL, (x, y, z), "z", name)
-schritt("Walzen für das Sortierband", "Je 24 Rundsteine 2×2 zur Walze stecken und straff mit Gewebeband umwickeln. Eine Achse 12L in die Mitte schieben, 3 mm zur Servoseite versetzt: So stützt jeder Achsstoß. Walze zwischen die Lochsteine halten, von beiden Seiten je eine Achse 12L nachschieben. Außen halbe Buchsen.",
-        "Sorting belt rollers", "Join 24 round 2×2 bricks into each roller and wrap it tightly in cloth tape. Push a 12L axle into the middle, 3 mm off centre towards the servo, so both axle joints sit inside a brick. Hold the roller between the Technic bricks and add a 12L axle from each side. Half bushes go outside.", "Band", nur=["Rahmen", "Band"], el=40)
-walze(SOR[0], YR2, "w3"); walze(SOR[1], YR2, "w4")
-schritt("Gurtbett des Sortierbands", "Je drei Platten 6×10 nebeneinander auf die Queranker drücken. Die mittlere hält den Stoß der Queranker zusammen. Der Gurt gleitet später auf den Noppen.",
-        "Sorting belt bed", "Press rows of three 6×10 plates onto the cross ties. The middle one holds the joint of the cross ties together. The belt will glide on the studs.", SW, el=48)
-bett(184, 60, N2)
-schritt("Gurt des Sortierbands", "Stoffgurt 236 mm breit, rund " + je("79", "41") + " cm lang. Offen um beide Walzen und unter dem Bett durchziehen, dann stumpf verkleben. Er soll straff sein, die Walzen müssen sich noch leicht drehen. Kräftiges Magenta wählen: Diese Farbe gibt es bei LEGO selten, so erkennt die Kamera jedes Teil.",
-        "Sorting belt fabric", "Fabric belt, 236 mm wide and about " + je("79", "41") + " cm long. Thread it open around both rollers and under the bed, then butt-join it with tape. It should be taut while the rollers still turn easily. Choose strong magenta: LEGO rarely uses it, so the camera can spot every part.", "Band", nur=["Rahmen", "Band"], el=40)
-teil("gurt2", MAGENTA, np.eye(4))
-schritt("Servo für das Sortierband", "Orangen Dauerlauf-Servo von oben auf die Konsole setzen, Achse zur Wand. Zwei Pins senkrecht durch Servo-Ohren und Lochplatten. " + je("Zahnräder mit 16 Zähnen auf Servo und Walze.", "40 Zähne am Servo, 8 Zähne an der Walze: So läuft dieses Band schnell."),
-        "Sorting belt servo", "Set the orange continuous servo on the bracket, axle towards the wall. Push two pins vertically through the servo ears and the plates with holes. " + je("16-tooth gears go on the servo and the roller.", "40 teeth on the servo, 8 teeth on the roller: this makes the belt fast."), "Band", nur=["Rahmen", "Band"], az=28, el=24)
 def bandservo(xs, y, xw, yw, n1, n2, gs, gw):
     teil("geekservo", ORANGE, achsen(-X, -Z, (xs, y, 380)))
     for x in (20, -60): entlang("2780", SCHWARZ, (xs + x, y - 20, 380), "y", "fest")
     rad(n1, HELL, (xs, y, 340), "z", gs); rad(n2, DUNKEL, (xw, yw, 340), "z", gw, 11.25 if n2 == "94925" else 7.5)
-bandservo(VS + 20, 176, SOR[1], YR2, *je(("94925", "94925"), ("3649", "3647")), "z4", "w4")
-
-wandschritt(str(8 - U0), "Eine Lage Steine über die ganze Länge. Sie verriegelt die Queranker.", "One layer of bricks along the full length. It locks the cross ties.")
-for s in (-1, 1): wand(s, 184, 24, [(A0, A1)])
-wandschritt(je("9 und 10", "5 und 6"), *je(("Neunte Lage über die ganze Länge: Das ist der Rand des Sortierbands. Zehnte Lage nur noch im vorderen Drittel. Dort liegt später das höhere Zuführband. Auf den Rand kommen später zwei weitere Platten 2×10 für den Mast.", "Ninth layer along the full length: this is the edge of the sorting belt. The tenth layer covers only the front third, where the higher feeder belt will sit. Two more 2×10 plates for the mast will go on the edge later."),
-    ("Zwei Lagen über die ganze Länge, über Band 2 und dem Sammeltrichter noch zwei Lagen mehr. Am Ende kommt eine Stirnwand dazu: erst zwei Plattenlagen auf die oberste Reihe der Trichterschrägen, dann Steine, Ecken im Wechsel verzahnt. Sie hält Teile auf, die über den Trichter hinaus wollen.", "Two layers along the full length, plus two more above belt 2 and the funnel. Add an end wall at the far end: first two layers of plates on the top row of funnel slopes, then bricks, corners interlocked alternately. It stops parts that would fly past the funnel.")))
-schritte[-1]["en"]["titel"] = "Frame: walls, layers " + je("9 and 10", "5 and 6")
 fq = {}
 def quer(x, y, voll, name, h=24):
     a, b = (0, 32) if voll else (1, 31); f = fq.get(name, set()); fq[name] = set()
     for nr, p, q in reihe(a, b, {"stein": STEIN if h == 24 else PLATTE}, fugen_unten=f): setz(nr, HELL, x, y + h, (p + q) * 10 - 320, 90); fq[name] |= {p, q}
-for s in (-1, 1): wand(s, 208, 24, [(A0, je(A1, A1 - 20))])
-for s in (-1, 1): wand(s, 232, 24, [(A0, je(160, A1))])
-if TURM:
-    alt = dict(fug)
-    for y in (256, 280):
-        for s in (-1, 1): wand(s, y, 24, [(160, A1 - 20 * (y == 256))])
-    fug.update(alt)                                   # vorn geht es auf anderer Höhe weiter
-    for y, h, voll in ((168, 8, False), (176, 8, False), (184, 24, False), (208, 24, True), (232, 24, False), (256, 24, True), (280, 24, False)): quer(710, y, voll, "stirn", h)
-schritt("Konsole für den Zuführband-Servo", je("Wie die erste Konsole, aber mit zehn Steinen 2×2 je Säule.", "Wie die erste Konsole, aber mit sechs Steinen 2×2 je Säule."), "Bracket for the feeder belt servo", je("Like the first bracket, but with ten 2×2 bricks per column.", "Like the first bracket, but with six 2×2 bricks per column."), SW, az=28, el=26)
+if not TURM:
+    for i in range(0, 6, 2):
+        wandschritt(f"{i + 1} und {i + 2}", *(("Zwei gleiche Seitenwände, 92 Noppen lang, innen 30 Noppen Abstand. Zwei Lagen Steine. Fugen immer versetzen.", "Two identical side walls, 92 studs long, 30 studs apart on the inside. Two layers of bricks. Always offset the joints.") if i == 0 else ()))
+        schritte[-1]["en"]["titel"] = f"Frame: walls, layers {i + 1} and {i + 2}"
+        for j in (i, i + 1):
+            for s in (-1, 1): wand(s, 8 + 24 * j, 24, [(A0, A1)])
+
+    schritt("Konsole für den Sortierband-Servo", "Außen an der Wand gegenüber vom Arm zwei Säulen aus je fünf Steinen 2×2" + " und zwei Platten 2×2." + " Darauf zwei Lochplatten 2×8.",
+            "Bracket for the sorting belt servo", "Outside the wall opposite the arm, two columns, each five 2×2 bricks" + " and two 2×2 plates." + " Put two 2×8 plates with holes on top.", SW, az=28, el=26)
+    konsole(VS, 5)
+    schritt("Rahmen: Plattenlage", "Eine Plattenlage auf beide Wände. Eine Platte 2×6 verbindet die Servokonsole mit der Wand, auf der Seite zum Trichter hin." + " Zwei Platten 2×10 ragen nach außen: Dort steht später der Kameramast.",
+            "Frame: plate layer", "One layer of plates on both walls. One 2×6 plate ties the servo bracket to the wall, on the side facing the hopper." + " Two 2×10 plates stick out: the camera mast will stand there.", SW, az=28, el=34)
+    wand(-1, 152, 8, [(A0, A1)]); wand(1, 152, 8, ohne(A0, A1, VL(VS) + [(520, 600)])); verbinder(VS, 152)
+    for x in (540, 580): setz("3832", DUNKEL, x, 160, 400, 90)
+    schritt("Lager des Sortierbands", "Lochsteine für die beiden Walzen: Die Löcher liegen 1 Noppe vom Bandanfang und vom Bandende. Dazwischen drei Plattenlagen. In die oberste kommen " + "acht" + " Queranker." + "",
+            "Sorting belt bearings", "Technic bricks for the two rollers: the holes sit 1 stud from the start and the end of the belt. Between them, three layers of plates. The top one holds " + "eight" + " cross ties." + "", SW, el=40)
+    for s in (-1, 1): gemischt(s, (160, 24, [(-880, 40)], [20]), (160, 24, [(940 - 20, 940 + 20)], [940]), (160, 24, [(940 + 20, A1)], ()), (160, 8, [(40, 940 - 20)], ()))
+    for s in (-1, 1): wand(s, 168, 8, [(40, 940 - 20)])
+    for s in (-1, 1): wand(s, 176, 8, ohne(40, 940 - 20, [(x - 20, x + 20) for x in T2])); fug[s] |= {-32, 2, 47 - 1, 47 + 1}
+    anker(176, T2)
+    schritt("Walzen für das Sortierband", "Je 24 Rundsteine 2×2 zur Walze stecken und straff mit Gewebeband umwickeln. Eine Achse 12L in die Mitte schieben, 3 mm zur Servoseite versetzt: So stützt jeder Achsstoß. Walze zwischen die Lochsteine halten, von beiden Seiten je eine Achse 12L nachschieben. Außen halbe Buchsen.",
+            "Sorting belt rollers", "Join 24 round 2×2 bricks into each roller and wrap it tightly in cloth tape. Push a 12L axle into the middle, 3 mm off centre towards the servo, so both axle joints sit inside a brick. Hold the roller between the Technic bricks and add a 12L axle from each side. Half bushes go outside.", "Band", nur=["Rahmen", "Band"], el=40)
+    walze(SOR[0], YR2, "w3"); walze(SOR[1], YR2, "w4")
+    schritt("Gurtbett des Sortierbands", "Je drei Platten 6×10 nebeneinander auf die Queranker drücken. Die mittlere hält den Stoß der Queranker zusammen. Der Gurt gleitet später auf den Noppen.",
+            "Sorting belt bed", "Press rows of three 6×10 plates onto the cross ties. The middle one holds the joint of the cross ties together. The belt will glide on the studs.", SW, el=48)
+    bett(184, 60, 7)
+    schritt("Gurt des Sortierbands", "Stoffgurt 236 mm breit, rund " + "79" + " cm lang. Offen um beide Walzen und unter dem Bett durchziehen, dann stumpf verkleben. Er soll straff sein, die Walzen müssen sich noch leicht drehen. Kräftiges Magenta wählen: Diese Farbe gibt es bei LEGO selten, so erkennt die Kamera jedes Teil.",
+            "Sorting belt fabric", "Fabric belt, 236 mm wide and about " + "79" + " cm long. Thread it open around both rollers and under the bed, then butt-join it with tape. It should be taut while the rollers still turn easily. Choose strong magenta: LEGO rarely uses it, so the camera can spot every part.", "Band", nur=["Rahmen", "Band"], el=40)
+    teil("gurt2", MAGENTA, np.eye(4))
+    schritt("Servo für das Sortierband", "Orangen Dauerlauf-Servo von oben auf die Konsole setzen, Achse zur Wand. Zwei Pins senkrecht durch Servo-Ohren und Lochplatten. " + "Zahnräder mit 16 Zähnen auf Servo und Walze.",
+            "Sorting belt servo", "Set the orange continuous servo on the bracket, axle towards the wall. Push two pins vertically through the servo ears and the plates with holes. " + "16-tooth gears go on the servo and the roller.", "Band", nur=["Rahmen", "Band"], az=28, el=24)
+    bandservo(VS + 20, 176, SOR[1], YR2, *("94925", "94925"), "z4", "w4")
+
+    wandschritt(str(8 - 0), "Eine Lage Steine über die ganze Länge. Sie verriegelt die Queranker.", "One layer of bricks along the full length. It locks the cross ties.")
+    for s in (-1, 1): wand(s, 184, 24, [(A0, A1)])
+    wandschritt("9 und 10", *("Neunte Lage über die ganze Länge: Das ist der Rand des Sortierbands. Zehnte Lage nur noch im vorderen Drittel. Dort liegt später das höhere Zuführband. Auf den Rand kommen später zwei weitere Platten 2×10 für den Mast.", "Ninth layer along the full length: this is the edge of the sorting belt. The tenth layer covers only the front third, where the higher feeder belt will sit. Two more 2×10 plates for the mast will go on the edge later."))
+    schritte[-1]["en"]["titel"] = "Frame: walls, layers " + "9 and 10"
+    for s in (-1, 1): wand(s, 208, 24, [(A0, A1)])
+    for s in (-1, 1): wand(s, 232, 24, [(A0, 160)])
+schritt("Konsole für den Zuführband-Servo", je("Wie die erste Konsole, aber mit zehn Steinen 2×2 je Säule.", "Außen an der Wand, auf der Querleiste und der vorstehenden Platte: zwei Steine 2×2, darauf zwei Lochplatten 2×8."), "Bracket for the feeder belt servo", je("Like the first bracket, but with ten 2×2 bricks per column.", "Outside the wall, on the cross bar and the protruding plate: two 2×2 bricks with two 2×8 plates with holes on top."), SW, az=28, el=26)
 konsole(VZ, 10)
-schritt("Lager des Zuführbands", "Eine Lage bis zur Konsolenhöhe, eine Platte 2×6 hält die Konsole, wieder auf der Seite zum Trichter hin. Dann Lochsteine für die Walzen und acht Queranker wie beim Sortierband.",
-        "Feeder belt bearings", "One layer up to bracket height; one 2×6 plate holds the bracket, again on the side facing the hopper. Then Technic bricks for the rollers and eight cross ties, as on the sorting belt.", SW, el=40)
-wand(-1, 256, 24, [(A0, 160)])
-gemischt(1, (256, 24, [(A0, -100), (100, 160)], ()), (256, 8, [(-100, 100)], ())); wand(1, 264, 8, [(-100, 100)]); wand(1, 272, 8, ohne(-100, 100, VL(VZ)))
+schritt("Lager des Zuführbands", "Eine Lage bis zur Konsolenhöhe, eine Platte 2×6 hält die Konsole, " + je("wieder ", "") + "auf der Seite zum Trichter hin. Dann Lochsteine für die Walzen" + je(" und acht Queranker wie beim Sortierband.", ": Die Löcher liegen 1 Noppe vom Bandanfang und vom Bandende. Dazwischen drei Plattenlagen, in die oberste kommen acht Queranker."),
+        "Feeder belt bearings", "One layer up to bracket height; one 2×6 plate holds the bracket, " + je("again ", "") + "on the side facing the hopper. Then Technic bricks for the rollers" + je(" and eight cross ties, as on the sorting belt.", ": the holes sit 1 stud from the start and the end of the belt. Between them, three layers of plates; the top one holds eight cross ties."), SW, el=40)
+wand(-1, 256, 24, [(A0, E1)])
+gemischt(1, (256, 24, [(A0, -100), (100, E1)], ()), (256, 8, [(-100, 100)], ())); wand(1, 264, 8, [(-100, 100)]); wand(1, 272, 8, ohne(-100, 100, VL(VZ)))
 verbinder(VZ, 272)
-for s in (-1, 1): gemischt(s, (280, 24, [(-880, -820)], [-840]), (280, 24, [(40, 160)], [60]), (280, 8, [(-820, 40)], ()))
+for s in (-1, 1): gemischt(s, (280, 24, [(-880, -820)], [-840]), (280, 24, [(40, E1)], [60]), (280, 8, [(-820, 40)], ()))
 for s in (-1, 1): wand(s, 288, 8, [(-820, 40)])
 for s in (-1, 1): wand(s, 296, 8, ohne(-820, 40, [(x - 20, x + 20) for x in T1]))
 anker(296, T1)
-schritt("Zuführband", "Walzen, Gurtbett und Gurt wie beim Sortierband. Dieser Gurt ist rund 78 cm lang.", "Feeder belt", "Rollers, bed and belt as before. This belt is about 78 cm long.", "Band", nur=["Rahmen", "Band"], el=42)
+schritt("Zuführband", je("Walzen, Gurtbett und Gurt wie beim Sortierband. Dieser Gurt ist rund 78 cm lang.", "Je 24 Rundsteine 2×2 zur Walze stecken und straff mit Gewebeband umwickeln. Eine Achse 12L in die Mitte schieben, 3 mm zur Servoseite versetzt, von beiden Seiten je eine Achse 12L nachschieben, außen halbe Buchsen. Als Gurtbett je drei Platten 6×10 nebeneinander auf die Queranker drücken. Stoffgurt 236 mm breit, rund 78 cm lang, um Walzen und Bett ziehen und stumpf verkleben: straff, aber die Walzen müssen sich leicht drehen."), "Feeder belt", je("Rollers, bed and belt as before. This belt is about 78 cm long.", "Join 24 round 2×2 bricks into each roller and wrap it tightly in cloth tape. Push a 12L axle into the middle, 3 mm off centre towards the servo, add a 12L axle from each side and half bushes outside. For the bed, press rows of three 6×10 plates onto the cross ties. Pull the fabric belt, 236 mm wide and about 78 cm long, around rollers and bed and butt-join it: taut, but the rollers must still turn easily."), "Band", nur=["Rahmen", "Band"], el=42)
 walze(ZUF[0], YR1, "w1"); walze(ZUF[1], YR1, "w2"); bett(304, -800, 7); teil("gurt1", MAGENTA, np.eye(4))
-schritt("Servo für das Zuführband", "Zweiten orangen Servo aufsetzen. " + je("Hier 8 Zähne am Servo und 24 Zähne an der Walze: Das Band läuft dreimal langsamer. So zieht das schnellere Sortierband die Teile auseinander.", "Hier 16 Zähne an Servo und Walze: Das Band läuft deutlich langsamer. So zieht das schnellere zweite Band die Teile auseinander."),
-        "Feeder belt servo", "Mount the second orange servo. " + je("Here use 8 teeth on the servo and 24 on the roller: this belt runs three times slower, so the faster sorting belt pulls the parts apart.", "Here use 16 teeth on both the servo and the roller: this belt runs much slower, so the faster second belt pulls the parts apart."), "Band", nur=["Rahmen", "Band"], az=28, el=24)
+schritt("Servo für das Zuführband", je("Zweiten orangen Servo aufsetzen. ", "Orangen Dauerlauf-Servo von oben auf die Konsole setzen, Achse zur Wand. Zwei Pins senkrecht durch Servo-Ohren und Lochplatten. ") + je("Hier 8 Zähne am Servo und 24 Zähne an der Walze: Das Band läuft dreimal langsamer. So zieht das schnellere Sortierband die Teile auseinander.", "Zahnräder mit 16 Zähnen auf Servo und Walze. Das Band läuft langsam und lässt die Teile nach und nach in die Rüttelrinne fallen."),
+        "Feeder belt servo", je("Mount the second orange servo. ", "Set the orange continuous servo on the bracket, axle towards the wall. Push two pins vertically through the servo ears and the plates with holes. ") + je("Here use 8 teeth on the servo and 24 on the roller: this belt runs three times slower, so the faster sorting belt pulls the parts apart.", "16-tooth gears go on the servo and the roller. The belt runs slowly and lets the parts drop into the vibrating trough little by little."), "Band", nur=["Rahmen", "Band"], az=28, el=24)
 bandservo(20, 296, ZUF[1], YR1, *je(("3647", "3648b"), ("94925", "94925")), "z2", "w2")
 
 schritt("Trichter: Rückwand", "Zwei Lagen Steine als Rand des Zuführbands. Über der hinteren Walze beginnt die Rückwand, knapp über dem Gurt.", "Hopper: rear wall", "Two layers of bricks as the edge of the feeder belt. The rear wall starts above the rear roller, just clear of the belt.", SW, az=140, el=40)
