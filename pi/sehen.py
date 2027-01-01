@@ -19,10 +19,10 @@ class Teil:
     @property
     def noppen(self): return max(1, round(self.laenge / 8)), max(1, round(self.breite / 8))
 
-def gurtton(leer):
-    """Farbton des leeren Gurts (HSV) lernen."""
+def gurtton(leer, anteil=.3):
+    """Farbton des leeren Gurts (HSV) lernen. anteil: so viel vom Bild muss er mindestens füllen."""
     hsv = cv2.cvtColor(leer, cv2.COLOR_BGR2HSV).reshape(-1, 3); kraeftig = hsv[(hsv[:, 1] > 90) & (hsv[:, 2] > 40)]
-    if len(kraeftig) < len(hsv) * .3: raise ValueError("Gurt nicht erkannt: Bild zu dunkel oder Gurtfarbe zu blass")
+    if len(kraeftig) < len(hsv) * anteil: raise ValueError("Gurt nicht erkannt: Bild zu dunkel oder Gurtfarbe zu blass")
     return int(np.argmax(np.bincount(kraeftig[:, 0], minlength=180)))
 def maske(bild, ton):
     """255 = Teil, 0 = Gurt. Entscheidend ist der Farbton, deshalb stören Schatten kaum."""
@@ -54,7 +54,7 @@ def farbname(bgr):
     for grenze, name in ((6, "rot"), (18, "orange"), (36, "gelb"), (88, "gruen"), (128, "blau"), (150, "violett"), (180, "rot")):
         if h <= grenze: return name
 def finden(eben, ton, feld=FELD, gurt=None):
-    """Alle Teile im entzerrten Bild und die Maske. gurt: 255, wo der leere Gurt zu sehen ist (nur Sortierturm)."""
+    """Alle Teile im entzerrten Bild und die Maske. gurt: 255, wo der leere Gurt zu sehen ist (beim Sortierturm die leere Rinne)."""
     m = maske(eben, ton); aus = []
     if gurt is not None: m &= gurt
     for c in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
