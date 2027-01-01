@@ -5,11 +5,11 @@ Zwei Anlagen zur Wahl, beide komplett mit Anleitung, Kaufliste, Video und Progra
 | | [Anlage mit Arm / with arm](#anlage-mit-arm--plant-with-arm) | [Sortierturm / sorting tower](#sortierturm-ohne-arm--sorting-tower-without-arm) |
 |---|---|---|
 | Verteilen / distributing | Schwenkarm mit Greifer / swivel arm with gripper | Drehrutsche / rotating chute |
-| Tempo (berechnet) / speed (calculated) | 9–11 Teile/min | rund 25 richtige/min, dazu Rücklauf / about 25 correct per min, plus returns |
-| Größe / size | 84 × 84 × 39 cm | 71 × 47 cm, 71 cm hoch / high |
-| LEGO-Teile / parts | 1141 | 1501 |
-| Servos | 7 (2 stark / strong) | 3 kleine / small |
-| Kosten (teils geschätzt) / cost (partly estimated) | 620–740 € | 510–650 € |
+| Tempo (berechnet) / speed (calculated) | 9–11 Teile/min | rund 35 Teile/min, davon rund 13 gleich richtig, Rest Rücklauf / about 35 parts per min, about 13 right first time, the rest returns |
+| Größe / size | 84 × 84 × 39 cm | 66 × 62 cm, 63 cm hoch / high |
+| LEGO-Teile / parts | 1141 | 1358 |
+| Motoren / motors | 7 Servos (2 stark / strong) | 2 kleine Servos, 1 Rüttelmotor / 2 small servos, 1 vibration motor |
+| Kosten (teils geschätzt) / cost (partly estimated) | 620–740 € | 510–640 € |
 
 ## Anlage mit Arm / plant with arm
 
@@ -43,19 +43,19 @@ Gesamtkosten etwa 620 bis 740 €, teils geschätzt (Stand 30.12.2026), ohne Rec
 
 ## Sortierturm ohne Arm / sorting tower without arm
 
-Die Bänder sitzen oben. Die Kamera erkennt jedes Teil im Vorbeifahren, dann fällt es durch einen Trichter auf eine Rutsche, die sich zur passenden Schachtel dreht. Liegen zwei Teile zu dicht beieinander, gehen beide in den Rücklauf: immer nur ein Teil auf einmal.
+Oben zieht ein langsames Band den Haufen auseinander. Die Teile fallen in eine schräge Rüttelrinne und wandern darin in einer Reihe zum Auslauf, die Kamera erkennt sie dabei. Von dort fallen sie direkt auf eine Rutsche, die sich zur passenden Schachtel dreht, ganz ohne Trichter. Liegen zwei Teile zu dicht beieinander, gehen beide in den Rücklauf: immer nur ein Teil auf einmal.
 
-The belts sit on top. The camera recognises each part as it passes, then it drops through a funnel onto a chute that turns to the right box. If two parts lie too close together, both go to the return box: only one part at a time.
+At the top, a slow belt spreads the pile out. The parts drop into a sloping vibrating trough and travel to its outlet in a row while the camera recognises them. From there they drop straight onto a chute that turns to the right box, without any funnel. If two parts lie too close together, both go to the return box: only one part at a time.
 
 [![Ausschnitt aus dem Video: Der Turm sortiert / clip from the video: the tower sorting](bilder/turm-sortieren.gif)](out/lego-sortierturm-de.mp4)
 
 Ganzes Video: [Deutsch](out/lego-sortierturm-de.mp4) · Full video: [English](out/lego-sortierturm-en.mp4)
 
-| Der Turm / the tower | Erkennen im Lauf / recognition on the move |
+| Der Turm / the tower | Erkennen in der Rüttelrinne / recognition in the vibrating trough |
 |---|---|
-| ![Der ganze Turm](bilder/turm.jpg) | ![Band 2 von oben, mit Schachtelnummern](bilder/turm-erkennen.jpg) |
+| ![Der ganze Turm](bilder/turm.jpg) | ![Rüttelrinne von oben, mit Schachtelnummern](bilder/turm-erkennen.jpg) |
 
-In einer Physikrechnung mit 312 vereinfachten Teilen: 182 richtig, 124 im Rücklauf, 6 falsch. / In a physics calculation with 312 simplified parts: 182 correct, 124 returned, 6 wrong.
+In einer Physikrechnung mit 312 vereinfachten Teilen: 117 richtig, 179 im Rücklauf, 14 in einer falschen Schachtel, 2 daneben; in der Rinne blieb keines hängen. Noch nicht real gebaut. Ob der Rüttelmotor stark genug ist, zeigt erst ein Versuch mit der Rinne. / In a physics calculation with 312 simplified parts: 117 correct, 179 returned, 14 in a wrong box, 2 missed; none got stuck in the trough. Not yet built for real. Only a trial with the trough will show whether the vibration motor is strong enough.
 
 ## Dateien / files
 
