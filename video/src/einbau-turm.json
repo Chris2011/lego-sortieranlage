@@ -1,11 +1,11 @@
 [
- {"de": ["Raspberry Pi 4 oder 5", "Tisch, unter dem Trichter", "wertet Fotos aus, steuert Bänder und Rutsche"], "en": ["Raspberry Pi 4 or 5", "table, below the hopper", "reads the photos, controls belts and chute"]},
- {"de": ["ESP32", "Tisch, neben dem Pi", "bewegt die drei Servos"], "en": ["ESP32", "table, next to the Pi", "moves the three servos"]},
- {"de": ["Pi-Kamera 3", "Mast, Ende des Auslegers", "schaut von oben auf Band 2"], "en": ["Pi Camera 3", "mast, end of the boom", "looks down on belt 2"]},
+ {"de": ["Raspberry Pi 4 oder 5", "Tisch, unter dem Kasten", "wertet Fotos aus, steuert Band, Rinne und Rutsche"], "en": ["Raspberry Pi 4 or 5", "table, below the bin", "reads the photos, controls belt, trough and chute"]},
+ {"de": ["ESP32", "Tisch, neben dem Pi", "bewegt zwei Servos und den Rüttelmotor"], "en": ["ESP32", "table, next to the Pi", "drives two servos and the vibration motor"]},
+ {"de": ["Pi-Kamera 3", "Mast, Ende des Auslegers", "schaut von oben in die Rüttelrinne"], "en": ["Pi Camera 3", "mast, end of the boom", "looks down into the vibrating trough"]},
  {"de": ["LED-Leiste", "Ausleger, hinter der Kamera", "gleichmäßiges Licht für die Erkennung"], "en": ["LED bar", "boom, behind the camera", "even light for the recognition"]},
- {"de": ["Geekservo orange", "Konsole an Band 2", "treibt das schnelle Band, 40 auf 8 Zähne"], "en": ["Geekservo orange", "bracket at belt 2", "drives the fast belt, 40 to 8 teeth"]},
- {"de": ["Geekservo orange", "Konsole an Band 1", "treibt das langsame Band, 16 auf 16 Zähne"], "en": ["Geekservo orange", "bracket at belt 1", "drives the slow belt, 16 to 16 teeth"]},
+ {"de": ["Geekservo orange", "Konsole am Band", "zieht den Haufen langsam vor, 16 auf 16 Zähne"], "en": ["Geekservo orange", "bracket at the belt", "pulls the pile forward slowly, 16 to 16 teeth"]},
+ {"de": ["Rüttelmotor", "unter der Rinne, an zwei Steinen", "lässt die Teile einzeln zum Auslauf wandern"], "en": ["Vibration motor", "below the trough, on two bricks", "makes the parts travel to the outlet one by one"]},
  {"de": ["Geekservo grau", "in der Säule, unter dem Drehkranz", "dreht die Rutsche zur Schachtel"], "en": ["Geekservo grey", "inside the column, below the turntable", "turns the chute to the box"]},
- {"de": ["Netzteil 5 V / 4 A", "Tisch, unter dem Trichter", "versorgt Servos und Licht"], "en": ["Supply 5 V / 4 A", "table, below the hopper", "feeds the servos and the light"]},
+ {"de": ["Netzteil 5 V / 4 A", "Tisch, unter dem Kasten", "versorgt Servos, Rüttelmotor und Licht"], "en": ["Supply 5 V / 4 A", "table, below the bin", "feeds servos, vibration motor and light"]},
  {"de": ["Schalterbox", "Tisch, neben dem Turm", "Farbe an/aus, Start/Pause"], "en": ["Switch box", "table, beside the tower", "colour on/off, start/pause"]}
 ]
