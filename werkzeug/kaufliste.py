@@ -28,7 +28,7 @@ assert sum(liste.values()) == A.LEGO
 egal = collections.Counter()
 for (b, _), n in liste.items(): egal[b] += n
 def xml(datei, zeilen):
-    open(f"{A.WURZEL}/{datei}", "w", encoding="utf8", newline="\n").write("<INVENTORY>\n" + "".join(f"<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>{b}</ITEMID>{f'<COLOR>{c}</COLOR>' if c else ''}<MINQTY>{n}</MINQTY></ITEM>\n" for b, c, n in zeilen) + "</INVENTORY>\n")
+    open(f"{A.ZIEL}/{datei}", "w", encoding="utf8", newline="\n").write("<INVENTORY>\n" + "".join(f"<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>{b}</ITEMID>{f'<COLOR>{c}</COLOR>' if c else ''}<MINQTY>{n}</MINQTY></ITEM>\n" for b, c, n in zeilen) + "</INVENTORY>\n")
 # Große Posten in Packs von BlueBrixx: BrickLink-Nummer -> (Packs, Steine je Pack, Preis, Farbe, Seite im Shop). Kleine Mengen lohnen dort nicht
 BLUE = {"2465": (2, 60, 27.95, "Hellgrau", "900596/brick-1x16-x-60"), "3033": (1, 60, 35.95, "Dunkelgrau", "905028/plate-6x10-x-60"),
         "3001": (1, 120, 23.95, "Hellgrau", "900241/brick-2x4-x-120"), "4282": (1, 60, 19.95, "Hellgrau", "900494/plate-2x16-x-60"),

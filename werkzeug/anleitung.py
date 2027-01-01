@@ -5,7 +5,7 @@ import collections, html, json, os, re, subprocess, sys
 import fitz
 import bilder, material as M
 
-HIER = os.path.dirname(os.path.abspath(__file__)); WURZEL = os.path.dirname(HIER); BILD = os.path.abspath(sys.argv[1])
+HIER = os.path.dirname(os.path.abspath(__file__)); WURZEL = os.path.dirname(HIER); BILD = os.path.abspath(sys.argv[1]); ZIEL = WURZEL if M.TURM else WURZEL + "/anlage-mit-arm"
 CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 ART = "turm" if M.TURM else "anlage"
 D = json.load(open(f"{WURZEL}/video/public/modell-{ART}.json", encoding="utf8"))
@@ -140,10 +140,10 @@ def baue(l):
     drucken(f"anleitung-{sp}", T["datei"], T["titel"], sp, seiten)
 
 def drucken(kurz, datei, titel, sp, seiten, stil=""):
-    """Seiten (Inhalt, Klasse) als HTML in den Bilderordner und als PDF in den Projektordner schreiben."""
+    """Seiten (Inhalt, Klasse) als HTML in den Bilderordner und als PDF nach ZIEL schreiben."""
     aus = "".join(f'<section class="s {k}">{x}{"" if k else f"""<div class="fuss"><span>{titel}</span><span>{n + 1}</span></div>"""}</section>' for n, (x, k) in enumerate(seiten))
     h = f"{BILD}/{kurz}.html"; open(h, "w", encoding="utf8").write(f'<!DOCTYPE html><html lang="{sp}"><meta charset="utf-8"><title>{titel}</title><style>{CSS}{stil}</style>{aus}</html>')
-    pdf = f"{WURZEL}/{datei}"; roh = f"{BILD}/{kurz}.pdf"
+    pdf = f"{ZIEL}/{datei}"; roh = f"{BILD}/{kurz}.pdf"
     if os.path.exists(roh): os.remove(roh)                                   # Chrome meldet keinen Fehler, wenn es nicht schreiben kann
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files", f"--user-data-dir={BILD}/profil-{kurz}", f"--print-to-pdf={roh}", "file:///" + h.replace("\\", "/")], check=True, capture_output=True, timeout=100)
     d = fitz.open(roh); n = 0

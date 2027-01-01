@@ -102,5 +102,5 @@ def export(datei, titel, endung, masse, zusatz=()):
         z += [f"0 FILE {n}.dat", f"0 {name(n)}", f"0 Name: {n}.dat"]
         z += ["3 16 " + " ".join("%g" % round(float(v), 3) for v in t.reshape(-1)) for t in eigen[n][0]]
         z += ["2 24 " + " ".join("%g" % round(float(v), 3) for v in k.reshape(-1)) for k in eigen[n][1]]
-    open(f"{WURZEL}/{datei}.mpd", "w", encoding="utf8", newline="\r\n").write("\n".join(z) + "\n")
+    open(f"{WURZEL}{'' if VARIANTE == 'turm' else '/anlage-mit-arm'}/{datei}.mpd", "w", encoding="utf8", newline="\r\n").write("\n".join(z) + "\n")
     return daten
