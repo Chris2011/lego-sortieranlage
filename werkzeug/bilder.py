@@ -56,10 +56,16 @@ BILDER = {
     "schere": c(26, 28, 13, "none", "#d23a3a", 6) + c(26, 62, 13, "none", "#d23a3a", 6) + p("M36 36 L108 66 M36 54 L108 24", "#8a9196", 6) + c(58, 45, 3, K),
     "lineal": r(6, 36, 108, 20, "#f0dfa8", 1) + "".join(p(f"M{12 + 6 * i} 36 v{10 if i % 5 == 0 else 6}", K, 1.2) for i in range(17)),
     "bohrer": p("M20 22 H78 V46 H46 L40 76 H20 L26 46 H20 Z", K, 1.6, "#2f6fb0") + r(78, 27, 12, 14, "#444") + p("M90 34 H114", "#8a9196", 4) + r(44, 48, 5, 8, "#222"),
+    "ruettler": r(16, 28, 52, 34, "#c9cdd0", 8) + r(68, 42, 12, 6, "#8a9196", 1) + p("M80 45 V20 C112 20 112 70 80 70 Z", K, 1.6, "#8a9196") + p("M16 38 H3", ROT, 3) + p("M16 52 H3", K, 3) + t(60, 86, "großes Gewicht", 9),
+    "mosfet": r(24, 16, 72, 58, "#2468a8", 3) + "".join(r(x, 20, 14, 50, "#3f9c55", 1) + c(x + 7, 32, 4.5, "#d9dcde") + c(x + 7, 58, 4.5, "#d9dcde") for x in (27, 79)) + "".join(r(48, y, 11, 13, "#222", 1) for y in (26, 48)) + r(64, 30, 9, 6, "#eee", 1) + r(64, 52, 9, 6, "#e33b3b", 1) + t(60, 86, "D4184", 9),
+    "diode": p("M4 45 H116", "#8a9196", 3) + r(34, 32, 52, 26, "#222", 3) + r(40, 32, 8, 26, "#d9dcde", 0) + t(66, 49, "5819", 9, "#fff") + t(60, 76, "Strich an Plus", 9),
+    "folie": p("M16 24 H84 V70 H16 Z", K, 1.6, "#d6247f") + r(84, 18, 14, 58, "#b01a67", 6) + p("M16 24 L34 24 L16 42 Z", K, 1.4, "#fff") + t(50, 86, "34 × 12 cm", 9),
+    "moosgummi": "".join(p(f"M{x} {y} l10 -10 h22 l-10 10 Z", K, 1.4, "#4a4f54") + r(x, y, 22, 14, "#2b2f33", 1) + p(f"M{x + 22} {y} l10 -10 v14 l-10 10 Z", K, 1.4, "#1d2226") for x, y in ((14, 24), (62, 24), (14, 54), (62, 54))) + t(60, 86, "10 mm dick", 9),
+    "kabelbinder": p("M20 40 C20 6 84 6 84 40 C84 70 32 72 24 48", "#444", 5) + r(12, 38, 16, 12, "#222", 2) + p("M28 44 H112", "#444", 5),
     "pc": r(28, 14, 64, 42, "#2b2f33", 3) + r(32, 18, 56, 34, "#dcebf7", 1) + t(60, 39, "USB", 11) + p("M16 68 L28 56 H92 L104 68 Z", K, 1.6, "#c9cdd0"),
 }
-BILDER["netzteil4"] = BILDER["netzteil"].replace("10 A", "4 A"); BILDER["kamkabel100"] = BILDER["kamkabel"].replace("50 cm", "100 cm")
-EN = {"15-polig, 100 cm": "15 pins, 100 cm", "15-polig, 50 cm": "15 pins, 50 cm", "Daten, nicht nur Laden": "data, not charge-only", "3-polig": "3 pins", "6 mm und 2 mm dick": "6 mm and 2 mm thick", "2 mm dick": "2 mm thick", "Textil": "fabric"}
+BILDER["netzteil4"] = BILDER["netzteil"].replace("10 A", "4 A"); BILDER["kamkabel150"] = BILDER["kamkabel"].replace("50 cm", "150 cm")
+EN = {"15-polig, 150 cm": "15 pins, 150 cm", "großes Gewicht": "large weight", "10 mm dick": "10 mm thick", "Strich an Plus": "stripe to plus", "15-polig, 50 cm": "15 pins, 50 cm", "Daten, nicht nur Laden": "data, not charge-only", "3-polig": "3 pins", "6 mm und 2 mm dick": "6 mm and 2 mm thick", "2 mm dick": "2 mm thick", "Textil": "fabric"}
 def bild(k, w, l=0):
     b = BILDER[k]
     for a, n in EN.items() if l else (): b = b.replace(f">{a}<", f">{n}<")
@@ -70,7 +76,7 @@ def anschluss(l, turm=False):
     u = [("Raspberry Pi 4, von oben (am PC: Kamera und ESP32 an USB)", "Kamerakabel, Kontakte weg von der USB-Seite", "Strom für den Pi", "Netzwerk (frei)", "USB zum ESP32", "Schalter", "Taster", "Speicherkarte: unten", "ESP32, Aufdruck auf der Platine zählt", "USB zum Rechner", "Der Weg des Stroms", ("Netzteil", "Buchse", "Sicherung", "Verteiler", "Servo"), "Schulter Ellbogen Heben Handgelenk Greifer Zuführband Sortierband".split(), "GND vom Verteiler", ("braun = GND", "rot = +5 V", "orange = Signal vom ESP32")),
          ("Raspberry Pi 4, from above (with a PC: camera and ESP32 on USB)", "camera cable, contacts away from the USB side", "power for the Pi", "network (unused)", "USB to the ESP32", "switch", "button", "memory card: below", "ESP32, go by the print on the board", "USB to the computer", "The path of the power", ("Supply", "Socket", "Fuse", "Terminals", "Servo"), ["shoulder", "elbow", "lift", "wrist", "grip", "feeder belt", "sorting belt"], "GND from the terminals", ("brown = GND", "red = +5 V", "orange = signal from the ESP32"))][l]
     u = list(u); gpio, weg = ("18", "19", "25", "26", "27", "32", "33"), ("netzteil", "buchse", "sicherung", "verteiler", "geek_grau")
-    if turm: u[11] = [n for i, n in enumerate(u[11]) if i != 2]; u[12] = [("Drehrutsche", "Band 1", "Band 2"), ("rotating chute", "belt 1", "belt 2")][l]; gpio, weg = ("18", "32", "33"), ("netzteil4", "buchse", "verteiler", "geek_grau")
+    if turm: u[11] = [n for i, n in enumerate(u[11]) if i != 2]; u[12] = [("Servo Drehrutsche", "Servo Band", "MOSFET-Modul, Signal"), ("servo, rotating chute", "servo, belt", "MOSFET module, signal")][l]; gpio, weg = ("18", "32", "33"), ("netzteil4", "buchse", "verteiler", "geek_grau")
     o = [t(20, 24, u[0], 16, a="start"), r(60, 95, 420, 270, "#2e7d46", 12), r(95, 103, 262, 34, "#222")]
     for n in range(1, 41):
         x = 105 + 12.7 * ((n - 1) // 2); y = 128 if n % 2 else 112

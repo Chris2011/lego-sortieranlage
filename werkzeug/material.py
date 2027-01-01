@@ -49,22 +49,29 @@ WERKZEUG = [
     ("schere", 1, ("Schere oder Cutter", "Stoff, Gummi, Karton"), ("Scissors or cutter", "fabric, rubber, cardboard"), DA + "?", 0, False),
     ("lineal", 1, ("Lineal, Winkel, Stift", "Gurte müssen rechtwinklig sein"), ("Ruler, set square, pen", "belts must be square"), DA + "?", 0, False),
     ("pc", 1, ("Computer mit USB", "Programm auf ESP32 und Speicherkarte bringen"), ("Computer with USB", "loads the ESP32 and the memory card"), DA, 0, False)]
-if TURM:                                               # nur, was anders ist: 3 statt 7 Servos, kein Ballast, kleineres Netzteil
+if TURM:                                               # nur, was anders ist: 2 statt 7 Servos und ein Rüttelmotor, kein Ballast, kleineres Netzteil
     alt = {z[0]: z for z in MOTOREN + ELEKTRO + MATERIAL}
     neu = {"pi": ("pi", 1, ("Raspberry Pi 4 <b>oder</b> PC mit Linux", "auch Pi 5, Laptop oder Mini-PC. Ein Pi 3 ist hier wohl zu langsam"), ("Raspberry Pi 4 <b>or</b> PC with Linux", "also Pi 5, laptop or mini PC. A Pi 3 is probably too slow here"), DA, 0, True),
-        "esp32": ("esp32", 1, ("ESP32 DevKit (WROOM)", "steuert die drei Servos"), ("ESP32 DevKit (WROOM)", "drives the three servos"), DA, 0, True),
-        "kamkabel": ("kamkabel100", 1, ("Kamerakabel <b>100 cm</b>, 15-polig auf 15-polig", "nur mit Pi-Kamera, für Pi 3 und 4. Ein Pi 5 braucht „Standard – Mini“"), ("Camera cable <b>100 cm</b>, 15 to 15 pins", "Pi camera only, for Pi 3 and 4. A Pi 5 needs “Standard – Mini”"), "BerryBase, " + E, 5, False),
+        "esp32": ("esp32", 1, ("ESP32 DevKit (WROOM)", "steuert zwei Servos und den Rüttelmotor"), ("ESP32 DevKit (WROOM)", "drives two servos and the vibration motor"), DA, 0, True),
+        "kamkabel": ("kamkabel150", 1, ("Kamerakabel <b>150 cm</b>, 15-polig auf 15-polig", "nur mit Pi-Kamera, für Pi 3 und 4. Ein Pi 5 braucht „Standard – Mini“"), ("Camera cable <b>150 cm</b>, 15 to 15 pins", "Pi camera only, for Pi 3 and 4. A Pi 5 needs “Standard – Mini”"), "BerryBase, " + E, 6, False),
         "netzteil": ("netzteil4", 1, ("Tischnetzteil 5 V / 4 A, geschlossen", "Stecker 5,5 × 2,1 oder 2,5 mm, mit Schutz gegen Überlast und Kurzschluss"), ("Enclosed desktop supply 5 V / 4 A", "plug 5.5 × 2.1 or 2.5 mm, with overload and short-circuit protection"), E, 15, False),
         "buchse": ("buchse", 1, ("Buchse mit Schraubklemmen", "Größe passend zum Stecker des Netzteils, ab 4 A"), ("Socket with screw terminals", "size to match the plug of the supply, 4 A or more"), E, 3, False),
         "verteiler": ("verteiler", 1, ("Verteiler mit Schraubklemmen, ab 5 A", "je 6 Anschlüsse für +5 V und GND"), ("Screw terminal block, 5 A or more", "6 terminals each for +5 V and GND"), E, 5, False),
-        "verlaengerung": ("verlaengerung", 3, ("Servo-Verlängerung 60 cm", "3-polig"), ("Servo extension lead 60 cm", "3 pins"), "Modellbau", 6, False),
-        "litze": ("litze", "je 2 m", ("Litze rot und schwarz, 0,75 mm²", "Hauptleitung und LED-Leiste oben am Mast"), ("Stranded wire, red and black, 0.75 mm²", "2 m each: main wires and the LED bar on the mast"), B + ", " + E, 6, False)}
-    MOTOREN = [("geek_grau", 1, ("Geekservo klein, <b>270°</b>, grau", "Drehrutsche. 40 × 16 × 34 mm, nicht der 2-kg-Servo. 2 kaufen, 1 Ersatz"), ("Small Geekservo, <b>270°</b>, grey", "rotating chute. 40 × 16 × 34 mm, not the 2 kg servo. Buy 2, 1 spare"), alt["geek_grau"][4], 6, False), alt["geek_dauer"]]
-    ELEKTRO = [neu.get(z[0], z) for z in ELEKTRO if z[0] != "sicherung"]
-    MATERIAL = [("stoff", 1, ("Glatter Stoff, <b>Magenta</b>, 1 mm", "mindestens 85 × 50 cm. Zwei Gurte: 236 × 780 und 236 × 410 mm"), ("Smooth fabric, <b>magenta</b>, 1 mm", "at least 85 × 50 cm. Two belts: 236 × 780 and 236 × 410 mm"), "Stoffladen", 15, False),
+        "verlaengerung": ("verlaengerung", 2, ("Servo-Verlängerung 60 cm", "3-polig"), ("Servo extension lead 60 cm", "3 pins"), "Modellbau", 4, False),
+        "litze": ("litze", "je 2 m", ("Litze rot und schwarz, 0,75 mm²", "Hauptleitung, Rüttelmotor und LED-Leiste oben am Mast"), ("Stranded wire, red and black, 0.75 mm²", "2 m each: main wires, vibration motor and the LED bar on the mast"), B + ", " + E, 6, False)}
+    MOTOREN = [("geek_grau", 1, ("Geekservo klein, <b>270°</b>, grau", "Drehrutsche. 40 × 16 × 34 mm, nicht der 2-kg-Servo. 2 kaufen, 1 Ersatz"), ("Small Geekservo, <b>270°</b>, grey", "rotating chute. 40 × 16 × 34 mm, not the 2 kg servo. Buy 2, 1 spare"), alt["geek_grau"][4], 6, False),
+        ("geek_dauer", 1, ("Geekservo klein, <b>Dauerlauf 360°</b>", "Band. Orange oder grün. Satz mit 4 Stück, 3 Ersatz"), ("Small Geekservo, <b>continuous 360°</b>", "belt. Orange or green. Set of 4, 3 spare"), *alt["geek_dauer"][4:]),
+        ("ruettler", 1, ("Rüttelmotor mit <b>großem</b> Gewicht, 3 bis 6 V", "der linke aus einem Xbox-360-Controller, auch gebraucht. Winzige Handy-Motoren sind zu schwach"), ("Vibration motor with a <b>large</b> weight, 3 to 6 V", "the left one from an Xbox 360 controller, used is fine. Tiny phone motors are too weak"), "eBay, Suche: „Xbox 360 Controller Rumble Motor“", 5, False),
+        ("mosfet", 1, ("MOSFET-Modul D4184, 5 bis 36 V", "schaltet den Rüttelmotor. Muss mit <b>3,3 V</b> Signal arbeiten"), ("MOSFET module D4184, 5 to 36 V", "switches the vibration motor. Must work with a <b>3.3 V</b> signal"), E + ", eBay", 5, False)]
+    ELEKTRO = [neu.get(z[0], z) for z in ELEKTRO if z[0] != "sicherung"] + [
+        ("diode", 1, ("Diode 1N5819", "direkt an den Rüttelmotor, Strich an Plus"), ("Diode 1N5819", "right at the vibration motor, stripe to plus"), E, 1, False)]
+    MATERIAL = [("stoff", 1, ("Glatter Stoff, <b>Magenta</b>, 1 mm", "mindestens 85 × 25 cm. Ein Gurt: 236 × 780 mm"), ("Smooth fabric, <b>magenta</b>, 1 mm", "at least 85 × 25 cm. One belt: 236 × 780 mm"), "Stoffladen", 10, False),
+        ("folie", 1, ("Glatte Klebefolie, <b>kräftiges Magenta</b>, matt", "34 × 12 cm, für die Rüttelrinne. Glänzende spiegelt das Licht"), ("Smooth adhesive film, <b>strong magenta</b>, matt", "34 × 12 cm, for the vibrating trough. Glossy film reflects the light"), B + ", Bastelladen", 5, False),
+        ("moosgummi", 4, ("Moosgummi 16 × 16 mm, <b>10 mm dick</b>", "weiche Füße der Rinne, aus einer Platte schneiden"), ("Foam rubber 16 × 16 mm, <b>10 mm thick</b>", "soft feet of the trough, cut from a sheet"), B + ", Bastelladen", 3, False),
+        ("kabelbinder", 10, ("Kabelbinder, dünn, 20 cm", "2 halten den Rüttelmotor, der Rest die Kabel"), ("Thin cable ties, 20 cm", "2 hold the vibration motor, the rest the cables"), B, 2, False),
         ("kiste", 6, ("Schachtel 128 × 100 mm, <b>50 mm hoch</b>", "offen, nicht höher. 5 Sorten und Rücklauf"), ("Box 128 × 100 mm, <b>50 mm high</b>", "open, no higher. 5 categories and returns"), "Karton, selbst zuschneiden", 0, False),
         ("gewebeband", 1, ("Gewebeband", "Walzen straff umwickeln"), ("Cloth tape", "wrap the rollers tightly"), B, 4, False),
-        ("doppelband", 1, ("Doppelseitiges Klebeband, stark", "Kamera, Platinen, Beine und Schachteln"), ("Strong double-sided tape", "camera, boards, legs and boxes"), B, 4, False),
-        ("kleber", 1, ("Textilkleber", "Gurte stumpf verkleben"), ("Fabric glue", "butt-join the belts"), B + ", Bastelladen", 5, False)]
+        ("doppelband", 1, ("Doppelseitiges Klebeband, stark", "Kamera, Rüttelmotor, Moosgummi, Platinen, Schachteln"), ("Strong double-sided tape", "camera, vibration motor, foam rubber, boards, boxes"), B, 4, False),
+        ("kleber", 1, ("Textilkleber", "Gurt stumpf verkleben"), ("Fabric glue", "butt-join the belt"), B + ", Bastelladen", 5, False)]
 def teil(liste): return sum(z[5] for z in liste)
 KAUF = teil(MOTOREN) + teil(ELEKTRO) + teil(MATERIAL)

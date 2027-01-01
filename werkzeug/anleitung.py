@@ -47,7 +47,7 @@ SONDER = {
     "3649": ("Zahnrad 40 Zähne", "Gear, 40 teeth"), "4032a": ("Rundplatte 2×2 mit Kreuzloch", "Round plate 2×2 with axle hole"), "3046": ("Schräge 45° 2×2, Innenecke", "Slope 45° 2×2, inner corner"), "fach": ("Schachtel 128 × 100 mm", "Box 128 × 100 mm"),
     "geekservo": ("Geekservo", "Geekservo"), "sensor": ("Farbsensor TCS34725", "TCS34725 colour sensor"), "esp32": ("ESP32 DevKit", "ESP32 DevKit"),
 }
-if M.TURM: SONDER |= {"gurt2": ("Stoffgurt 236 × 410 mm", "Fabric belt 236 × 410 mm"), "netzteil": ("Netzteil 5 V / 4 A", "Power supply 5 V / 4 A")}
+if M.TURM: SONDER |= {"ruettler": ("Rüttelmotor", "Vibration motor"), "puffer": ("Moosgummi 16 × 16 × 10 mm", "Foam rubber 16 × 16 × 10 mm"), "folie": ("Klebefolie 34 × 11 cm", "Adhesive film 34 × 11 cm"), "netzteil": ("Netzteil 5 V / 4 A", "Power supply 5 V / 4 A")}
 def name(nr, l):
     if nr in SONDER: return SONDER[nr][l]
     n = D["netze"][nr]["name"]; mass = "×".join(re.findall(r"\d+", n.split("with")[0].replace("45", ""))[:2])
@@ -75,7 +75,7 @@ def schaltplan(l):
     R, S, B, O = "#c4161c", "#1d2226", "#0a56b8", "#e06c00"
     w = [("Schulter", "Ellbogen", "Heben", "Handgelenk", "Greifer", "Zuführband", "Sortierband"), ("Shoulder", "Elbow", "Lift", "Wrist", "Grip", "Feeder belt", "Sorting belt")][l]
     art = [("DS3225, 270°", "Geekservo grau", "Geekservo 360°"), ("DS3225, 270°", "Geekservo grey", "Geekservo 360°")][l]; gpio = (18, 19, 25, 26, 27, 32, 33); o = []; volt = "5 V / 10 A"; je = 82
-    if M.TURM: w = [("Drehrutsche", "Band 1", "Band 2"), ("Rotating chute", "Belt 1", "Belt 2")][l]; art = [("Geekservo grau, 270°", "Geekservo 360°"), ("Geekservo grey, 270°", "Geekservo 360°")][l]; gpio = (18, 32, 33); volt = "5 V / 4 A"; je = 190
+    if M.TURM: w = [("Drehrutsche", "Band", "MOSFET-Modul"), ("Rotating chute", "Belt", "MOSFET module")][l]; art = [("Geekservo grau, 270°", "Geekservo 360°", "D4184"), ("Geekservo grey, 270°", "Geekservo 360°", "D4184")][l]; gpio = (18, 32, 33); volt = "5 V / 4 A"; je = 190
     u = [("Netzteil", "Netzteil", "USB-Kabel", "Kamera", "Schalter Farbe", "Starttaster", "LED-Leiste", "Elko 2200 µF", "Sicherung 10 A", "Verteiler"), ("Supply", "Supply", "USB cable", "Camera", "Colour switch", "Start button", "LED bar", "Cap. 2200 µF", "Fuse 10 A", "rail")][l]
     # Schienen senkrecht: 5 V x=620, GND x=590; oben läuft das Netzteil hinein
     o += [d("M170 45 H620 V640", R), d("M170 75 H590 V665", S), k(20, 25, 150, 70, u[0], volt)]
@@ -84,12 +84,13 @@ def schaltplan(l):
     for i in range(len(gpio)):
         y = 60 + je * i; stark, winkel = (False, i < 1) if M.TURM else (i < 2, i < 5); ye = 235 + 38 * i; xs = 470 + 14 * (i if ye > y + 34 else 6 - i)
         o += [d(f"M430 {ye} H{xs} V{y + 34} H690", O), d(f"M620 {y + 12} H690", R), pk(620, y + 12, R), d(f"M590 {y + 56} H690", S), pk(590, y + 56, S)]
-        o += [k(690, y, 190, 68, w[i], art[(0 if winkel else 1) if M.TURM else 0 if stark else 1 if winkel else 2], "#dfe6ea" if stark else "#e4e7e8" if winkel else "#fde3cb"), pin(424, ye + 5, f"GPIO {gpio[i]}", "end")]
+        o += [k(690, y, 190, 68, w[i], art[i if M.TURM else 0 if stark else 1 if winkel else 2], "#dfe6ea" if stark else "#e4e7e8" if winkel else "#fde3cb"), pin(424, ye + 5, f"GPIO {gpio[i]}", "end")]
+    if M.TURM: o += [d("M735 508 V552", R), d("M835 508 V552", S), d("M735 530 H835", S), '<path d="M772 530 L796 520 V540 Z" fill="#1d2226"/><path d="M770 519 V541" stroke="#1d2226" stroke-width="4"/>', pin(841, 535, "1N5819"), k(690, 552, 190, 60, ("Rüttelmotor", "Vibration motor")[l], "3–5 V")]      # Freilaufdiode, Strich an Plus
     o += [d("M390 505 V545 H590", S), pk(590, 545, S), d("M150 370 H280", B), pin(215, 362, "USB", "middle"), k(280, 205, 150, 300, "", ""), '<text x="292" y="240" font-weight="650" font-size="17">ESP32</text>', pin(384, 497, "GND", "end")]
     o += [k(20, 300, 130, 140, ("Rechner", "Computer")[l], "Pi / PC", "#dcefe0"), d("M85 210 V300", B), k(20, 145, 130, 65, u[3], "CSI / USB", "#dcefe0"), d("M85 440 V480", R), k(20, 480, 130, 60, u[1], ("für den Rechner", "for the computer")[l])]
     o += [d("M298 505 V545 H225 V585", O), d("M340 505 V585", O), pin(298, 497, "22", "middle"), pin(340, 497, "23", "middle"), k(150, 585, 150, 62, u[4], "GPIO 22 – GND"), k(312, 585, 150, 62, u[5], "GPIO 23 – GND")]
-    o += [d("M620 640 H690", R), d("M590 665 H690", S), k(690, 634, 190, 40, u[6], ""), pin(626, 30, f"+5 V"), pin(500, 94, "GND")]
-    return f'<svg viewBox="0 0 900 690" style="width:86%;display:block;margin:auto" role="img" aria-label="Computer, ESP32, {len(gpio)} Servos">{"".join(o)}</svg>'
+    o += [d("M620 640 H690", R), d("M590 665 H690", S), k(690, 634, 190, 40, u[6], ""), pin(626, 30, f"+5 V"), pin(*((200, 92) if M.TURM else (500, 94)), "GND")]
+    return f'<svg viewBox="0 0 900 690" style="width:86%;display:block;margin:auto" role="img" aria-label="{("Schaltplan", "Wiring diagram")[l]}">{"".join(o)}</svg>'
 
 CSS = """
 @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.45 "Segoe UI",Arial,sans-serif;color:#1d2226;-webkit-print-color-adjust:exact}
