@@ -59,7 +59,7 @@ class Bahn:
             elif s.blind > 3: self.spuren.remove(s)
         self.spuren.sort(key=Spur.mitte, reverse=True)
         for a, b in zip(self.spuren, self.spuren[1:]):                               # fallen zu dicht hintereinander: beide in den Rücklauf
-            if a.mitte() - b.mitte() < self.eng and a.wahl() != b.wahl(): a.ziel = b.ziel = RUECKLAUF
+            if a.stimmen and b.stimmen and a.mitte() - b.mitte() < self.eng and a.wahl() != b.wahl(): a.ziel = b.ziel = RUECKLAUF
     def stelle(self, t):
         """Was jetzt gelten soll: (Band an?, Rinne an?, Schachtel vor der Rutsche)."""
         an2 = True

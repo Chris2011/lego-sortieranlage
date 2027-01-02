@@ -1,17 +1,20 @@
 """Hauptprogramm des Sortierturms, läuft auf dem PC (USB-Kamera) und auf dem Raspberry Pi (Pi-Kamera oder USB-Kamera).
-  python3 turm_sortieren.py               sortiert (Taster = Start/Pause, Schalter = nach Farbe)
+  python3 turm_sortieren.py               sortiert nach regeln.json (Taster = Start/Pause, Schalter = nach Farbe)
+  python3 turm_sortieren.py trennen       1. Durchgang: 1 = Technic, 2 = normale Teile, 3 = Sonderformen
+  python3 turm_sortieren.py normal        2. Durchgang: 1 = Steine, 2 = Platten, 3 = Fliesen, 4 = Schrägen, 5 = runde Teile
+  python3 turm_sortieren.py technic       3. Durchgang: 1 = Lochbalken, 2 = Pins und Verbinder, 3 = Achsen, 4 = Zahnräder, 5 = Verkleidungen
   python3 turm_sortieren.py einrichten    leere Rinne lernen und Kamera ausrichten
   python3 turm_sortieren.py mitte         Drehrutsche in Mittelstellung (zum Zusammenbau)
   python3 turm_sortieren.py schachtel 1..6  Rutsche über eine Schachtel stellen (Drehrichtung prüfen)
   python3 turm_sortieren.py band 1..2     5 Sekunden laufen lassen: 1 = Band, 2 = Rinne
   python3 turm_sortieren.py tempo         Tempo der Rinne messen, turm.json anpassen und das Gefälle prüfen
-  python3 turm_sortieren.py zeigen        ein Foto auswerten, nichts bewegen; Ergebnis in erkannt.jpg
+  python3 turm_sortieren.py zeigen        ein Foto auswerten, nichts bewegen; Ergebnis in erkannt.jpg. Auch mit Durchgang: zeigen technic
 Tempo des Bands und Stärke des Rüttelmotors in Prozent: turm.json. Sorten: regeln.json, wie bei der Arm-Anlage.
 """
 import json, math, sys, threading, time
 import cv2
 import numpy as np
-import sehen, sortieren
+import sehen, sorten, sortieren
 from bahn import Bahn, RUECKLAUF, KIPP, raster
 from regeln import Regeln
 
@@ -20,6 +23,7 @@ SOLL = 80.                                            # mm/s der Teile in der Ri
 FELD = (344, 68)                                      # Bildausschnitt in mm: längs, quer. Die Rinne ist 336 × 64
 AUGE = (168., 32., 300.)                              # Kamera über der Rinne: längs, quer, Abstand vom Boden (KAMERA in werkzeug/turm.py)
 X0 = -4.                                              # linke Kante des Ausschnitts, 0 = Stirnwand der Rinne
+ERKENNEN_AB = 150.                                    # mm ab Stirnwand, ab hier erkennt das Netz die Sorte (wie in werkzeug/sorten_lernen.py)
 LEERLAUF = 25.                                        # Sekunden ohne neues Teil, dann Pause
 
 def noppen(t):
@@ -79,15 +83,17 @@ class Strom:
             return self.letztes
 
 class Turm(sortieren.Sortierer):
-    def __init__(self, leitung, strom, regeln, ton, H, leer, band, daten, farbe=lambda: False, melde=print):
-        super().__init__(leitung, strom, regeln, ton, H, daten, farbe, melde); self.band = list(band); self.bahn = Bahn(); self.nach_farbe = False
+    def __init__(self, leitung, strom, regeln, ton, H, leer, band, daten, farbe=lambda: False, melde=print, durchgang=None):
+        super().__init__(leitung, strom, regeln, ton, H, daten, farbe, melde); self.band = list(band); self.bahn = Bahn(); self.nach_farbe = False; self.durchgang = durchgang; self.netz = sorten.Netz() if durchgang else None
         gurt = cv2.bitwise_not(cv2.warpPerspective(leer, H, (FELD[0] * sehen.PX, FELD[1] * sehen.PX), borderValue=255))
         self.gurt = cv2.erode(gurt, np.ones((5, 5), "uint8"))
     def auswerten(self, foto):
         """Foto -> (Teile in der Rinne als (hinten, vorn, Schachtel), Teile mit allen Angaben)."""
-        teile, _ = sehen.finden(sehen.entzerren(foto, self.H, FELD), self.ton, FELD, self.gurt); aus = []
+        eben = sehen.entzerren(foto, self.H, FELD); teile, m = sehen.finden(eben, self.ton, FELD, self.gurt); aus = []
         for t in teile:
             x = t.kontur[:, 0, 0]; x0, x1 = x.min() / sehen.PX + X0, (x.max() + 1) / sehen.PX + X0
+            if self.netz:                             # gelernt ist nur die vordere Hälfte der Rinne, dort fällt die Entscheidung
+                aus.append((x0, x1, 0 if x1 > KIPP - 4 or x0 < ERKENNEN_AB else RUECKLAUF if t.gemischt else sorten.schachtel(self.netz.sicher(sorten.merkmale(eben, m, t)), self.durchgang))); continue
             nop = noppen(t) if t.form == "rechteck" else t.noppen
             if nop: t.laenge, t.breite = 8. * nop[0], 8. * nop[1]
             aus.append((x0, x1, 0 if x1 > KIPP - 4 else RUECKLAUF if t.gemischt or not nop else self.regeln.kiste(t, self.nach_farbe)[0]))      # nur wer ganz zu sehen ist, wird beurteilt
@@ -131,20 +137,22 @@ def main(was):
         l, n = Leitung(), int(was[1]) - 1
         for _ in range(10): l.sende("G " + " ".join(str(band[i] * (i == n)) for i in range(2)) + f" {RUECKLAUF}"); time.sleep(.5)
         l.sende("S"); return
+    durchgang = next((w for w in was if w in sorten.DURCHGAENGE), None)
+    if was and not durchgang and was[0] not in ("einrichten", "tempo", "zeigen"): sys.exit(f"Unbekannt: {was[0]}. Möglich: {', '.join(sorten.DURCHGAENGE)}, einrichten, tempo, zeigen, mitte, schachtel, band")
     daten = json.load(open(sortieren.REGELN, encoding="utf8")); regeln = Regeln(daten); strom = Strom(sortieren.Kamera())
     if was[:1] == ["einrichten"]:
         input("Rinne leer räumen, dann Enter. "); leer = strom.bild()[1]; ton = sehen.gurtton(leer, .08)
         input("Platte 6×16 längs mitten in die Rinne legen, 1 cm davor Richtung Auslauf einen Stein 2×2. Dann Enter. ")
         H = kalibrieren(strom.bild()[1], leer, ton); cv2.imwrite(str(LEER), sehen.maske(leer, ton)); json.dump({"ton": ton, "H": H.tolist()}, open(ABGLEICH, "w")); print("Gespeichert. Farbton", ton); return
     if not ABGLEICH.exists(): sys.exit("Zuerst: python3 turm_sortieren.py einrichten")
-    ab = json.load(open(ABGLEICH)); H = np.array(ab["H"]); s = Turm(None, strom, regeln, ab["ton"], H, cv2.imread(str(LEER), cv2.IMREAD_GRAYSCALE), band, daten)
+    ab = json.load(open(ABGLEICH)); H = np.array(ab["H"]); s = Turm(None, strom, regeln, ab["ton"], H, cv2.imread(str(LEER), cv2.IMREAD_GRAYSCALE), band, daten, durchgang=durchgang)
     if was[:1] == ["zeigen"]:
         foto = strom.bild()[1]; f, teile = s.auswerten(foto); eben = sehen.entzerren(foto, H, FELD)
         for t, q in zip(teile, f): cv2.drawContours(eben, [t.kontur], -1, (0, 200, 0), 2); print(t, "-> Schachtel", q[2] or "noch nicht ganz zu sehen")
         cv2.imwrite(str(sortieren.ORT / "erkannt.jpg"), eben); return
     s.l = l = Leitung(); s.farbe = lambda: l.taster()[0]
     if was[:1] == ["tempo"]: messen(s); json.dump({"band": s.band}, open(BAND, "w")); return
-    l.sende(f"G 0 0 {RUECKLAUF}"); time.sleep(1.5); l.sende("S"); print("Bereit. Taster drücken."); stand = l.taster()[1]
+    l.sende(f"G 0 0 {RUECKLAUF}"); time.sleep(1.5); l.sende("S"); print(*(f"Schachtel {k}: {n}" for k, n in enumerate(sorten.beschriftung(durchgang), 1)), "Bereit. Taster drücken.", sep="\n"); stand = l.taster()[1]
     while True:
         while l.taster()[1] == stand: time.sleep(.05)
         stand = l.taster()[1]; s.lauf(lambda: l.taster()[1] == stand); stand = l.taster()[1]
